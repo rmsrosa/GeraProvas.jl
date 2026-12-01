@@ -1,0 +1,186 @@
+const MODELO_TESTE = """
+%%CONFIG%%
+titulo     = "Prova de Teste"
+num_extras = 3
+compilar   = false
+%%FIM%%
+%%PREAMBULO%%
+\\newcommand{\\resposta}[1]{RESP: #1}
+%%FIM%%
+%%VARIAVEIS%%
+a = rand(2:9)
+b = rand(2:9)
+mc = alternativas(a + b, a + b + 1, a * b)
+push!(gabarito, "Q1" => a + b)
+push!(gabarito, "Q2" => mc.letra)
+%%FIM%%
+Nome: <<nome>> / Matrícula: <<matricula>> / Versão: <<versao>>
+Quanto é \$<<a>> + <<b>>\$?
+<<mc.latex>>
+\\resposta{\$<<a + b>>\$}
+"""
+
+escreve_modelo(d, nome = "p.jtx") = (p = joinpath(d, nome); write(p, MODELO_TESTE); p)
+
+@testset "gera_provas — ponta a ponta" begin
+    mktempdir() do d
+        r = gera_provas(escreve_modelo(d))
+        @test isfile(r.saida) && isfile(r.saida_gabarito)
+        @test basename(r.saida) == "p_questoes.tex"
+        @test basename(r.saida_gabarito) == "p_gabarito.tex"
+        @test r.pdf === nothing            # compilar = false no %%CONFIG%%
+        @test length(r.alunos) == 3
+
+        tex = read(r.saida, String)
+        @test count("\\newpage", tex) == 2          # 3 provas => 2 quebras
+        @test occursin("\\begin{document}", tex) && occursin("\\end{document}", tex)
+        @test occursin("Versão: 1001", tex) && occursin("Versão: 1003", tex)
+        @test occursin("\\resposta{", tex)
+        @test occursin("\\newcommand{\\resposta}", tex)          # preâmbulo do modelo entrou
+
+        gabtex = read(r.saida_gabarito, String)
+        @test occursin("Gabarito --- Prova de Teste", gabtex)
+        @test occursin("Versão 1001", gabtex)
+        @test all(k -> occursin(k, gabtex), ("Q1 =", "Q2 ="))
+    end
+end
+
+@testset "keywords têm prioridade sobre %%CONFIG%%" begin
+    mktempdir() do d
+        r = gera_provas(escreve_modelo(d); num_extras = 5, titulo = "Outro")
+        @test length(r.alunos) == 5
+        @test occursin("Gabarito --- Outro", read(r.saida_gabarito, String))
+    end
+end
+
+@testset "respostas = false apaga as resoluções" begin
+    mktempdir() do d
+        p = escreve_modelo(d)
+        com  = gera_provas(p; saida = "com.tex")
+        sem  = gera_provas(p; saida = "sem.tex", respostas = false)
+        @test occursin("renewcommand{\\resposta}[1]{}", read(sem.saida, String))
+        @test !occursin("renewcommand{\\resposta}[1]{}", read(com.saida, String))
+        # o corpo é idêntico: muda só o preâmbulo
+        corpo(f) = split(read(f, String), "\\begin{document}")[2]
+        @test corpo(com.saida) == corpo(sem.saida)
+    end
+end
+
+@testset "reprodutibilidade e independência entre alunos" begin
+    mktempdir() do d
+        p = escreve_modelo(d)
+        g(; kw...) = [g for (_, _, g) in gera_provas(p; compilar = false, kw...).gabaritos]
+
+        # mesma seed => mesmas provas
+        @test g(num_extras = 4) == g(num_extras = 4)
+        # seed diferente => provas diferentes
+        @test g(num_extras = 4) != g(num_extras = 4, seed = 999)
+
+        # :por_aluno — acrescentar alunos no fim não muda os anteriores
+        @test g(num_extras = 4) == g(num_extras = 8)[1:4]
+
+        # :por_aluno — inserir um aluno no MEIO não muda os de índice anterior
+        as4 = [Aluno("A"), Aluno("B"), Aluno("C"), Aluno("D")]
+        as5 = [Aluno("A"), Aluno("B"), Aluno("X"), Aluno("C"), Aluno("D")]
+        @test g(alunos = as4)[1:2] == g(alunos = as5)[1:2]
+
+        # :sequencial reproduz o comportamento antigo (um stream só) e também é
+        # reprodutível, mas aí tudo depende da posição na lista
+        @test g(num_extras = 4, modo_seed = :sequencial) ==
+              g(num_extras = 4, modo_seed = :sequencial)
+        @test g(num_extras = 4, modo_seed = :sequencial) != g(num_extras = 4)
+    end
+end
+
+@testset "alunos: arquivo, vetor de nomes, tuplas, Aluno" begin
+    mktempdir() do d
+        p = escreve_modelo(d)
+        # num_extras = 0 anula os 3 extras que vêm do %%CONFIG%% do modelo
+        gp(; kw...) = gera_provas(p; num_extras = 0, kw...)
+        lista = joinpath(d, "alunos.csv")
+        write(lista, "Ana; 1\nBruno; 2\n")
+
+        @test [a.nome for a in gp(alunos = lista).alunos] == ["Ana", "Bruno"]
+        @test [a.nome for a in gp(alunos = ["X", "Y"]).alunos] == ["X", "Y"]
+        @test gp(alunos = [("X", "9")]).alunos == [Aluno("X", "9")]
+        @test gp(alunos = [Aluno("X", "9")]).alunos == [Aluno("X", "9")]
+        # arquivo + extras: os extras vão para o fim
+        as = gera_provas(p; alunos = lista, num_extras = 2).alunos
+        @test length(as) == 4 && as[3] == Aluno("", "")
+
+        # compat: a assinatura antiga ainda funciona
+        @test gera_provas(modelo_path = p, alunos_path = lista, num_extras = 0).alunos ==
+              [Aluno("Ana", "1"), Aluno("Bruno", "2")]
+    end
+end
+
+@testset "erros do modelo apontam o aluno" begin
+    mktempdir() do d
+        p = joinpath(d, "ruim.jtx")
+        write(p, "%%VARIAVEIS%%\nx = 1\n%%FIM%%\n<<y + 1>>\n")
+        err = try gera_provas(p; num_extras = 1); nothing catch e; e end
+        @test err isa GeraProvas.ErroModelo
+        @test occursin("<<y + 1>>", err.msg)
+
+        p2 = joinpath(d, "ruim2.jtx")
+        write(p2, "%%VARIAVEIS%%\nerror(\"boom\")\n%%FIM%%\ncorpo\n")
+        err2 = try gera_provas(p2; alunos = ["Zé"]); nothing catch e; e end
+        @test err2 isa GeraProvas.ErroModelo
+        @test occursin("Zé", err2.msg) && occursin("%%VARIAVEIS%%", err2.msg)
+
+        # sem alunos nem extras
+        p3 = escreve_modelo(d, "vazio.jtx")
+        @test_throws GeraProvas.ErroModelo gera_provas(p3; num_extras = 0)
+
+        # corpo vazio (esqueceu o %%FIM%%)
+        p4 = joinpath(d, "semfim.jtx")
+        write(p4, "%%VARIAVEIS%%\na = 1\n")
+        @test_throws GeraProvas.ErroModelo gera_provas(p4; num_extras = 1)
+    end
+end
+
+@testset "nomes com caracteres especiais do LaTeX" begin
+    mktempdir() do d
+        p = joinpath(d, "n.jtx")
+        write(p, "%%VARIAVEIS%%\nx = 1\n%%FIM%%\nNome: <<nome>> / Cru: <<nome_bruto>>\n")
+
+        r = gera_provas(p; alunos = [Aluno("Érica Gonçalves & Sá", "a_1")], compilar = false)
+        tex = read(r.saida, String)
+        @test occursin("Nome: Érica Gonçalves \\& Sá", tex)   # escapado: não quebra o PDF
+        @test occursin("Cru: Érica Gonçalves & Sá", tex)      # o original continua acessível
+        # o gabarito escapa o rótulo do aluno (lido aqui, antes das outras chamadas
+        # sobrescreverem o arquivo)
+        @test occursin("Érica Gonçalves \\& Sá", read(r.saida_gabarito, String))
+
+        # escapar_nomes = false devolve o comportamento antigo
+        r2 = gera_provas(p; alunos = [Aluno("A & B")], saida = "cru.tex", compilar = false)
+        r3 = gera_provas(p; alunos = [Aluno("A & B")], saida = "cru2.tex",
+                         escapar_nomes = false, compilar = false)
+        @test occursin("Nome: A \\& B", read(r2.saida, String))
+        @test occursin("Nome: A & B", read(r3.saida, String))
+    end
+end
+
+@testset "linha()" begin
+    @test linha("Ana") == "Ana"
+    @test linha("") == "\\underline{\\hspace{8cm}}"
+    @test linha("", "3cm") == "\\underline{\\hspace{3cm}}"
+    mktempdir() do d
+        p = joinpath(d, "l.jtx")
+        write(p, "%%VARIAVEIS%%\nx = 1\n%%FIM%%\nNome: <<linha(nome, \"9cm\")>>\n")
+        tex = read(gera_provas(p; alunos = [Aluno("Ana"), Aluno("")], compilar = false).saida, String)
+        @test occursin("Nome: Ana", tex)
+        @test occursin("Nome: \\underline{\\hspace{9cm}}", tex)
+    end
+end
+
+@testset "comentário % GABARITO não vaza para o corpo" begin
+    mktempdir() do d
+        p = joinpath(d, "c.jtx")
+        write(p, "%%VARIAVEIS%%\npush!(gabarito, \"Q1\" => \"linha1\\nlinha2\")\n%%FIM%%\ncorpo\n")
+        tex = read(gera_provas(p; num_extras = 1, compilar = false).saida, String)
+        # a resposta multilinha foi achatada: o comentário ocupa UMA linha
+        @test occursin("% GABARITO: versão 1001  -> Q1=linha1 linha2", tex)
+        @test !occursin("\nlinha2", tex)
+    end
+end

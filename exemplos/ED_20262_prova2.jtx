@@ -1,0 +1,188 @@
+%%CONFIG%%
+# Parâmetros de geração: lidos pelo próprio pacote.
+# No REPL basta:  using GeraProvas; gera_provas("ED_20262_prova2.jtx")
+titulo      = "Prova no. 2 ED"
+alunos      = "alunos.csv"   # comente esta linha para gerar só provas em branco
+num_extras  = 10
+seed        = 20262
+compilar    = true
+%%FIM%%
+
+%%PREAMBULO%%
+% Coloque aqui pacotes/macros extras usados pela sua prova.
+\usepackage{amsmath}
+\usepackage{tasks}
+\usepackage{xcolor}
+\usepackage[shortlabels]{enumitem}
+
+\newcounter{numquestao}
+\newcommand{\questao}{\addtocounter{numquestao}{1} \ \\ \noindent
+            {\bf {\boldmath $\thenumquestao.\!\!^a$} Quest\~ao: }}
+\newcommand{\resposta}[1]{\bigskip \noindent \textcolor{gray}{\underline{Resposta:} #1}\medskip}
+%\renewcommand{\resposta}[1]{}
+
+%%FIM%%
+
+%%VARIAVEIS%%
+# Este bloco é código Julia executado para CADA aluno (com semente própria).
+# Use rand(...) à vontade: as provas são reprodutíveis por aluno.
+
+cabecalho = "\\noindent MAE127 Equações Diferenciais - P1 \\hfill Data: 29/set/2026 Versão: $(versao)"
+
+# Questão 1
+
+a_q1 = rand((-1, 1)) * rand(1:4)
+b_q1 = rand((-1, 1)) * ( 6 - abs(a_q1) )
+
+eq_q1 = t"$(2 * a_q1) x + $(a_q1 * b_q1) x^2 - $b_q1 y"
+
+transf_q1 = t"y - $a_q1 x^2"
+
+# t"..." cuida do sinal duplo e do coeficiente 1 sozinho: basta escrever -b e a.
+# Dentro de {...} a interpolação entra crua, porque ali é expoente, não termo.
+auton_q1 = t"z' = $(-b_q1) z"
+sol_q1   = t"y(x) = Ce^{$(-b_q1) x} + $a_q1 x^2"
+
+resposta_q1 = "(i) Temos a equação \$y' = a p' + ab p - b y\$, e a transformação \$z = y - a p\$, onde \$a = $(a_q1)\$, \$b = $(b_q1)\$ e \$p=p(x) = x^2\$. Assim, \$z' = y' - a p' = ap' + ab p - by - ap' = ab p - by = - b(y - ap) = - bz\$, ou seja, \$$(auton_q1)\$, que é uma equação autônoma linear. \\newline (ii) A solução geral da equação em \$z=z(x)\$ é \$z(x) = Ce^{-bx}\$, de modo que a solução geral da equação original é \$y(x) = z(x) + a p(x) = Ce^{-bx} + a p(x)\$, ou seja \$$(sol_q1)\$."
+
+# Questão 2
+
+a_q2 = rand((-5, -3, 3, 5))
+b_q2 = -sign(a_q2) * rand((1, 2))
+
+x0_q2 = b_q2
+
+eq_q2 = t"( \lambda + $a_q2 x )( x^2 + $(2b_q2) x - \lambda )"
+
+lambdas_q = sort((-b_q2^2, 0, a_q2 * (a_q2 + 2b_q2)))
+
+resposta_q2 = "(ii) A equação é da forma \$x' = (\\lambda + a x) (x^2 + 2bx - \\lambda)\$, com \$a = $(a_q2)\$ e \$b = $(b_q2)\$. A derivada \$x'\$ se anula quando \$\\lambda = - a x\$ e \$\\lambda = x^2 + 2bx = 0\$. Essas curvas se interceptam quando \$- ax = x^2 + 2bx\$, ou seja, \$x = 0\$ ou \$x = - a - 2b\$, que correspondem a \$\\lambda = 0\$ e \$\\lambda = -a(-a - 2b) = a(a + 2b)\$. Além disso, temos o ponto crítico \$x = -b\$ da parábola, correspondendo a \$\\lambda = -b^2\$. Assim, os pontos de bifurcação são \$\\lambda = 0\$, \$\\lambda = $(a_q2 * (a_q2 + 2b_q2))\$ e \$\\lambda = $(-b_q2^2)\$. \\newline (iii) A condição inicial é da forma \$x(0) = b\$. Caso \$b > 0\$, o limite assintótico é positivo para \$0 < \\lambda \\leq 3b^2\$, enquanto que se \$b < 0\$, esse limite é positivo quando \$\\lambda < 0\$ e quando \$\\lambda > 3b^2\$. Sendo \$x(0) = $(b_q2)\$, temos \$3b^2 = $(3(b_q2)^2)\$."
+
+## Questão 3
+
+a3 = rand(2:3)
+n3 = rand(2:4)
+m3 = rand(1:3)
+
+eq3 = t"$n3 x^{$(n3-1)} + $a3 y^{$(m3 + 1)} + $(a3 * (m3 + 1)) x y^m \frac{\mathrm{d} y}{\mathrm{d} x} = 0"
+
+resposta_q3 = "(i) Temos \$M(x, y) = $(n3 == 1 ? "" : n3) x^{$(n3 == 2 ? "" : n3 - 1)} + $(a3) y^{$(m3+1)}\$ e \$N(x, y) = $(a3 * ( m3 + 1 )) x y^m\$, o que nos dá \$M_y = $(a3 * (m3 + 1)) y^{$(m3)}\$ e \$N_x = $(a3 * ( m3 + 1 )) y^m\$, de modo que \$m = $(m3)\$. \\newline (ii) Integrando \$\\int^x M\$ e \$\\int^y N\$ e comparando, vemos que \$\\varphi(x, y) = x^{$(n3)} + $(a3) x y^{$(m3+1)}\$."
+
+## Questão 4
+
+eqs4 = (
+        raw"2(x - 1)^3(3 - x)",
+        raw"3(x - 1)^3(2 - x)",
+        raw"(x - 1)^5(4 - x)",
+        raw"-4(x + 1)x^3",
+        raw"-3(x + 2)x^5",
+        raw"-2(x + 3)x^3",
+        raw"x^2(4 - 2x)",
+        raw"x^2(6 - 3x)",
+        raw"-2(x + 3)^2 x",
+        raw"-3(x + 2)^2 x",
+    )
+
+lims4 = (1, 1, 1, 0, 0, 0, 2, 2, 0, 0)
+
+eq_num4 = rand(1:length(eqs4))
+
+eq4 = eqs4[eq_num4]
+
+resposta_q4 = "(i) \$$( eq_num4 <= 6 ? "\\longleftarrow \\bullet \\longrightarrow \\bullet \\longleftarrow" : "\\longrightarrow \\bullet \\longrightarrow \\bullet \\longleftarrow" )\$ e (ii) \$\\lim_{t\\rightarrow \\infty} x(t) = $(lims4[eq_num4])\$"
+
+# Registre as respostas no gabarito (a ordem dos push! é preservada).
+push!(gabarito, "Q1" => "(i) \$$(auton_q1)\$; (ii) \$$(sol_q1)\$.")
+push!(gabarito, "Q2" => "(ii) \$\\lambda = $(lambdas_q[1]), $(lambdas_q[2]), $(lambdas_q[3])\$; (iii) " * (b_q2 > 0 ? "\$0 < \\lambda \\leq $(3*b_q2^2)\$" : "\$\\lambda < 0\$ e \$\\lambda > $(3*b_q2^2)\$") )
+push!(gabarito, "Q3" => "(i) \$m = $(m3)\$; (ii) \$\\varphi(x, y) = x^{$(n3)} + $(a3) x y^{$(m3 + 1)}\$")
+push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longrightarrow \\bullet \\longleftarrow\$" : "\$\\longrightarrow \\bullet \\longrightarrow \\bullet \\longleftarrow\$" ) * " e \$\\lim_{t\\rightarrow \\infty} x(t) = $(lims4[eq_num4])\$")
+
+%%FIM%%
+
+\begin{center}
+  {\Large \textbf{Segunda Prova de Equações Diferenciais}} \medskip 
+
+  {\large MAE 127 - Semestre 2026/2 - Prof. Ricardo M. S. Rosa} \medskip
+\end{center}
+
+\noindent Nome: \textbf{<<linha(nome, "9.2cm")>>} \hfill Matrícula: \textbf{<<linha(matricula, "3cm")>>}\\[0.4em]
+\noindent Assinatura: \underline{\hspace{7.6cm}} \hfill Data: 29/set/2026 Versão: <<versao>>
+
+\bigskip
+
+\noindent \underline{Obs}: Sejam claros nas suas repostas e façam as devidas justificativas. Boa sorte!
+
+\bigskip
+
+\begin{tabular}{|c|c|}
+  \hline Question & Points \\ \hline
+  Q1 & \\ \hline
+  Q2 & \\ \hline
+  Q3 & \\ \hline
+  Q4 & \\ \hline
+  Total & \\ \hline
+\end{tabular}
+
+\bigskip
+
+\centerline{\textbf{Rascunho}}
+
+\setcounter{numquestao}{0}
+
+\newpage 
+<<cabecalho>>
+
+\questao (3 pontos) Considere a equação diferencial
+  \[ \frac{\mathrm{d}y}{\mathrm{d}x} = <<eq_q1>>.
+  \]
+  \begin{enumerate}[(i)]
+    \item Mostre que a mudança de variável dependente $z = <<transf_q1>>$ transforma a equação acima em uma equação autônoma.
+    \item Ache a solução geral da equação, via essa transformação ou usando qualquer outro método apropriado.
+  \end{enumerate}
+  
+\resposta{<<resposta_q1>>}
+
+\newpage
+<<cabecalho>>
+
+\questao (3 pontos) Considere a equação diferencial
+    \[
+        \frac{\mathrm{d} x}{\mathrm{d} t} = <<eq_q2>>,
+    \]
+    com parâmetro real $\lambda\in\mathbb{R}$, e responda às seguintes perguntas.
+    \begin{enumerate}[(i)]
+        \item Faça um esboço do diagrama de bifurcações da equação em relação a $\lambda\in\mathbb{R}$. 
+        \item Determine os pontos de bifurcação da equação.
+        \item Determine para quais valores de $\lambda$ a solução $x(t)$ com condição inicial $x(0)=<<x0_q2>>$ converge, quando $t\rightarrow \infty$, para um valor limite positivo, i.e.
+        \[\lim_{t\rightarrow\infty} x(t) > 0.\]
+    \end{enumerate} 
+
+\resposta{<<resposta_q2>>}
+
+\newpage
+<<cabecalho>>
+
+\questao (2 ponto) Considere a equação diferencial
+    \[  
+        <<eq3>>.
+    \]
+    \begin{enumerate}[(i)]
+        \item Indique o valor (inteiro) de $m$ para que essa equação diferencial seja exata.
+        \item Considerando o caso em que a equação é exata, encontre uma integral $\varphi=\varphi(x, y)$ da equação, ou seja, uma função tal que as soluções da equação sejam dadas implicitamente por $\varphi(x) = C,$ para constantes arbitrárias $C$.
+    \end{enumerate}
+
+\resposta{<<resposta_q3>>}
+
+\newpage
+<<cabecalho>>
+
+\questao (2 pontos) Considere a equação diferencial
+    \[
+        \frac{\mathrm{d}x}{\mathrm{d}t} = <<eq4>>.
+    \]
+    \begin{enumerate}[(i)]
+        \item Faça um esboço da linha de fase da equação.
+        \item Encontre o limite $\lim_{t\rightarrow \infty} x(t)$ da solução $x=x(t)$ com condição inicial $x(0) = 1$.
+    \end{enumerate}
+
+\resposta{<<resposta_q4>>}

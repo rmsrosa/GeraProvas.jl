@@ -1,2 +1,258 @@
 # GeraProvas.jl
-Gerador de provas aleatórias
+
+Gera provas **personalizadas por aluno** — uma por página do PDF — a partir de um
+modelo único que mistura LaTeX e Julia. Todos os alunos recebem as **mesmas
+perguntas com números diferentes**, e o gabarito de todas as versões sai junto.
+
+```julia
+using GeraProvas
+gera_provas("ED_20262_prova2.jtx")
+```
+
+```
+✓ 65 prova(s) (55 com nome, 10 em branco) em: ED_20262_prova2_questoes.tex
+✓ Gabarito em: ED_20262_prova2_gabarito.tex
+✓ PDF gerado: ED_20262_prova2_questoes.pdf
+✓ PDF do gabarito gerado: ED_20262_prova2_gabarito.pdf
+```
+
+---
+
+## Instalação
+
+O pacote não vai para o registro geral: clone o repositório e use `develop`.
+
+```bash
+git clone https://github.com/rmsrosa/GeraProvas.jl.git
+```
+
+```julia
+using Pkg
+Pkg.develop(path = "/caminho/para/GeraProvas.jl")
+```
+
+Assim o pacote fica editável no lugar: um `git pull` já atualiza o que o Julia
+carrega, sem reinstalar nada.
+
+Na prática vale manter um ambiente só para as provas, com o pacote em `develop`
+e as provas numa pasta ao lado:
+
+```julia
+using Pkg
+Pkg.activate("~/provas")                           # uma vez
+Pkg.develop(path = "~/src/GeraProvas.jl")          # uma vez
+using GeraProvas                                   # em cada sessão
+```
+
+> Como o repositório é privado, `Pkg.add(url = ...)` só funciona com as
+> credenciais de Git configuradas na máquina (chave SSH ou `gh auth`). O
+> `develop` sobre um clone local evita esse atrito.
+
+Para compilar os PDFs é preciso ter `latexmk` ou `pdflatex` no `PATH`. Sem eles,
+o pacote escreve os `.tex` e avisa.
+
+---
+
+## O arquivo de modelo (`.jtx`)
+
+Um `.jtx` é LaTeX comum com blocos delimitados por marcadores que também são
+comentários LaTeX válidos — por isso o arquivo continua "parecendo" LaTeX:
+
+| Marcador | Conteúdo |
+|---|---|
+| `%%CONFIG%%` … `%%FIM%%` | parâmetros de geração, em Julia |
+| `%%PREAMBULO%%` … `%%FIM%%` | pacotes e macros extras |
+| `%%VARIAVEIS%%` … `%%FIM%%` | código Julia executado **para cada aluno** |
+| `%%COMANDO%%` / `%%NOTAS%%` … `%%FIM%%` | anotações suas, descartadas |
+| qualquer outra coisa | o corpo da prova, repetido por aluno |
+
+Pode haver vários blocos de cada tipo (um `%%VARIAVEIS%%` antes de cada questão,
+por exemplo); eles são concatenados na ordem em que aparecem. Um marcador com
+erro de digitação é **erro**, não silêncio.
+
+No corpo, `<<expressão>>` é avaliado no contexto daquele aluno:
+
+```latex
+%%VARIAVEIS%%
+a, b = rand(2:9), rand(2:9)
+mc = alternativas(a + b, a + b + 1, a * b)      # a 1ª é a correta
+push!(gabarito, "Q1" => a + b)
+push!(gabarito, "Q2" => mc.letra)
+%%FIM%%
+
+\noindent Nome: <<linha(nome, "9.2cm")>> \hfill Versão: <<versao>>
+
+\textbf{Questão 1.} Quanto é $<<a>> + <<b>>$?
+
+\textbf{Questão 2.} Assinale a alternativa correta:
+<<mc.latex>>
+```
+
+### O bloco `%%CONFIG%%`
+
+Guarda os parâmetros junto da prova, para gerar tudo com uma chamada só:
+
+```julia
+%%CONFIG%%
+titulo     = "Prova no. 2 ED"
+alunos     = "alunos.csv"
+num_extras = 10
+seed       = 20262
+compilar   = true
+%%FIM%%
+```
+
+Qualquer keyword passada a `gera_provas` **tem prioridade** sobre o `%%CONFIG%%`.
+
+### O que está disponível dentro do modelo
+
+| Nome | O que é |
+|---|---|
+| `nome`, `matricula` | do aluno, **já escapados** para LaTeX (`&`, `_`, `%`…) |
+| `nome_bruto`, `matricula_bruta` | os mesmos, sem escapar |
+| `indice`, `versao` | posição na lista e `versao_base + indice` |
+| `rng` | gerador semeado só para este aluno |
+| `gabarito` | vetor de pares; use `push!(gabarito, "Q1" => resposta)` |
+| `linha(texto, "8cm")` | o texto, ou uma linha para preencher se estiver vazio |
+| `num`, `num_math` | números em pt-BR (`3,5` / `3{,}5`) |
+| `alternativas`, `alternativas_fixas` | múltipla escolha |
+| `escape_latex` | escape manual |
+| `t"..."` | o template de expressões (abaixo) |
+
+---
+
+## `t"..."` — expressões com coeficientes aleatórios
+
+O problema clássico de gerar questões com números sorteados é a aritmética de
+apresentação: `+ -3x`, `1x^2`, `0x`, `2.5`. O macro `t"..."` resolve tudo isso.
+
+```julia
+a, b = 2, -4
+t"$(2a) x + $(a*b) x^2 - $b y"     # "4 x - 8 x^2 + 4 y"
+```
+
+| Situação | Vira |
+|---|---|
+| sinal duplo (`+ -3`) | `- 3` |
+| coeficiente `1` | some (`1 x^2` → `x^2`) |
+| coeficiente `-1` | só o sinal (`- x^2`) |
+| coeficiente `0` | o termo **e o seu fator** desaparecem |
+| todos os termos nulos | `0` |
+| decimal | vírgula protegida (`2{,}5`) |
+| racional | `\frac{3}{4}` |
+
+Interpolações **dentro de chaves** são "inline": entram cruas, sem lógica de
+sinal — é o que você quer em expoentes e índices.
+
+```julia
+n, a, m = 3, 2, 2
+t"$n x^{$(n-1)} + $a y^{$(m+1)}"   # "3 x^{2} + 2 y^{3}"
+```
+
+Delimitadores reiniciam a contagem de termos, então parênteses e `=` funcionam:
+
+```julia
+a, b = -5, 1
+t"( \lambda + $a x )( x^2 + $(2b) x - \lambda )"
+# "( \lambda - 5 x )( x^2 + 2 x - \lambda )"
+```
+
+O "fator" de um coeficiente é o monômio seguinte, inclusive composto — então com
+coeficiente zero ele some inteiro:
+
+```julia
+a = 0
+t"1 + $a x y^m \frac{\mathrm{d} y}{\mathrm{d} x}"   # "1"
+```
+
+---
+
+## Reprodutibilidade
+
+`seed` fixa todo o conjunto de provas. Por padrão (`modo_seed = :por_aluno`) a
+semente de cada aluno é derivada de `(seed, índice)` com SHA-256, de modo que
+
+> **inserir, remover ou reordenar um aluno não muda as provas dos demais.**
+
+Isso importa na prática: se um aluno aparece na véspera, você regenera o PDF sem
+invalidar as versões já impressas dos outros. Use `modo_seed = :sequencial` para
+o comportamento do script antigo (um único fluxo de números, em que qualquer
+mexida na lista desloca tudo).
+
+---
+
+## Duas vias a partir do mesmo modelo
+
+Se o modelo envolve as resoluções em `\resposta{...}`, `respostas = false` apaga
+todas sem editar nada:
+
+```julia
+gera_provas("prova2.jtx")                                        # via do professor
+gera_provas("prova2.jtx"; respostas = false, saida = "prova2_alunos.tex")
+```
+
+---
+
+## `gera_provas` — parâmetros
+
+| Keyword | Padrão | O que faz |
+|---|---|---|
+| `alunos` | — | caminho de arquivo, ou vetor de nomes / tuplas / `Aluno` |
+| `num_extras` | `0` | provas em branco acrescentadas ao fim |
+| `titulo` | `"Prova"` | título do gabarito |
+| `saida`, `saida_gabarito` | `<radical>_questoes.tex`, `<radical>_gabarito.tex` | nomes de saída |
+| `dir_saida` | pasta do modelo | onde escrever |
+| `idioma` | `"brazil"` | idioma do babel (`"portuges"` ou `""` se faltar o pacote) |
+| `seed` | `20250101` | semente global |
+| `modo_seed` | `:por_aluno` | ou `:sequencial` |
+| `versao_base` | `1000` | versão do aluno `i` é `versao_base + i` |
+| `respostas` | `true` | `false` apaga os `\resposta{...}` |
+| `escapar_nomes` | `true` | escapa `nome`/`matricula` para LaTeX |
+| `compilar` | `true` | `false` escreve só os `.tex` |
+
+Devolve uma `NamedTuple` com `saida`, `saida_gabarito`, `pdf`, `pdf_gabarito`,
+`alunos` e `gabaritos` — útil para conferir no REPL:
+
+```julia
+r = gera_provas("prova2.jtx"; compilar = false)
+r.gabaritos[1]       # (Aluno("Ana Souza", "2023001"), 1001, ["Q1" => ..., ...])
+```
+
+### Lista de alunos
+
+Um por linha, `Nome; Matrícula` (a vírgula também separa). A matrícula é
+opcional; linhas em branco, começadas por `#` e um cabeçalho `nome;matricula`
+são ignorados.
+
+---
+
+## VS Code
+
+A pasta [`vscode-jtx/`](vscode-jtx/) traz uma extensão que dá ao `.jtx`:
+
+- **realce correto**: LaTeX no corpo, Julia dentro de `%%VARIAVEIS%%`/`%%CONFIG%%`
+  e dentro de cada `<<...>>` — inclusive no meio de `\textbf{}` e `\[...\]`;
+- **sem lint de LaTeX falso-positivo**, porque `.jtx` é uma linguagem própria e o
+  LaTeX Workshop não a inspeciona;
+- **`Ctrl+Alt+Enter`** (⌘⌥⏎ no Mac) envia `gera_provas("este arquivo")` direto
+  para o REPL do Julia já aberto.
+
+Instruções de instalação em [`vscode-jtx/README.md`](vscode-jtx/README.md).
+
+---
+
+## Exemplos
+
+- [`exemplos/prova_exemplo.jtx`](exemplos/prova_exemplo.jtx) — mínimo, comentado.
+- [`exemplos/ED_20262_prova2.jtx`](exemplos/ED_20262_prova2.jtx) — prova real de
+  Equações Diferenciais, com quatro questões.
+
+```julia
+cd("exemplos")
+using GeraProvas
+gera_provas("prova_exemplo.jtx")
+```
+
+## Licença
+
+MIT.

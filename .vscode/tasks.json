@@ -1,0 +1,18 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "GeraProvas: gerar (processo novo)",
+      "detail": "Alternativa à extensão vscode-jtx. Abre um Julia novo a cada execução.",
+      "type": "shell",
+      "command": "julia",
+      "args": [
+        "--project=${workspaceFolder}",
+        "-e",
+        "using GeraProvas; gera_provas(raw\"${file}\")"
+      ],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}

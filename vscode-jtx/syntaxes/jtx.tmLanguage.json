@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "JTX",
+  "scopeName": "source.jtx",
+  "patterns": [
+    { "include": "#bloco-julia" },
+    { "include": "#bloco-ignorado" },
+    { "include": "#marcador-solto" },
+    { "include": "text.tex.latex" }
+  ],
+  "repository": {
+    "bloco-julia": {
+      "comment": "%%VARIAVEIS%% / %%CONFIG%% ... %%FIM%% -> Julia puro",
+      "begin": "(?i)^[ \\t]*(%%[ \\t]*(?:VARI[AÁ]VEIS|JULIA|CONFIG|CONFIGURACAO|CONFIGURAÇÃO)[ \\t]*%%)[ \\t]*$",
+      "end": "(?i)^[ \\t]*(%%[ \\t]*(?:FIM|END)[ \\t]*%%)[ \\t]*$",
+      "beginCaptures": { "1": { "name": "keyword.control.region.begin.jtx" } },
+      "endCaptures":   { "1": { "name": "keyword.control.region.end.jtx" } },
+      "contentName": "meta.embedded.block.julia",
+      "patterns": [{ "include": "source.julia" }]
+    },
+    "bloco-ignorado": {
+      "comment": "%%COMANDO%% / %%NOTAS%% ... %%FIM%% -> descartado pelo pacote",
+      "begin": "(?i)^[ \\t]*(%%[ \\t]*(?:COMANDOS?|NOTAS|IGNORAR)[ \\t]*%%)[ \\t]*$",
+      "end": "(?i)^[ \\t]*(%%[ \\t]*(?:FIM|END)[ \\t]*%%)[ \\t]*$|(?=^[ \\t]*%%[ \\t]*(?:PRE[AÂ]MBULO|PREAMBLE|VARI[AÁ]VEIS|JULIA|CONFIG)[ \\t]*%%)",
+      "beginCaptures": { "1": { "name": "keyword.control.region.begin.jtx" } },
+      "endCaptures":   { "1": { "name": "keyword.control.region.end.jtx" } },
+      "contentName": "comment.block.ignored.jtx",
+      "patterns": [{ "include": "#interpolacao" }]
+    },
+    "marcador-solto": {
+      "comment": "%%PREAMBULO%% e %%FIM%% (o conteúdo do preâmbulo é LaTeX normal)",
+      "match": "(?i)^[ \\t]*(%%[ \\t]*(?:PRE[AÂ]MBULO|PREAMBLE|FIM|END)[ \\t]*%%)[ \\t]*$",
+      "captures": { "1": { "name": "keyword.control.region.jtx" } }
+    },
+    "interpolacao": {
+      "comment": "<<expressão Julia>> dentro do corpo LaTeX",
+      "begin": "<<",
+      "end": ">>",
+      "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.jtx" } },
+      "endCaptures":   { "0": { "name": "punctuation.section.embedded.end.jtx" } },
+      "name": "meta.embedded.inline.julia",
+      "patterns": [{ "include": "source.julia" }]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Lista de alunos: um por linha, no formato  Nome; Matricula
+# A matrícula é opcional. Linhas em branco e começadas por # são ignoradas.
+Ana Souza; 2023001
+Bruno Lima; 2023002
+Carla Mendes; 2023003
+Diego Rocha
+Érica Gonçalves & Sá; 2023005

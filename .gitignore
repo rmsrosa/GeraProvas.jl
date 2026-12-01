@@ -1,0 +1,26 @@
+# Julia
+Manifest.toml
+/docs/build/
+*.cov
+*.jl.mem
+.DS_Store
+
+# LaTeX (saídas geradas)
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+
+# Saídas do GeraProvas (descomente se não quiser versionar as provas geradas)
+# *_questoes.tex
+# *_gabarito.tex
+# *.pdf
+
+# VS Code extension
+vscode-jtx/node_modules/
+vscode-jtx/*.vsix
