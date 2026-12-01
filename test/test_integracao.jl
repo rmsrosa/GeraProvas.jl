@@ -199,3 +199,46 @@ end
         @test !occursin("\nlinha2", tex)
     end
 end
+
+@testset "lista de alunos relativa ao modelo" begin
+    mktempdir() do d
+        sub = joinpath(d, "provas"); mkpath(sub)
+        p = joinpath(sub, "p.jtx")
+        write(p, """
+        %%CONFIG%%
+        alunos = "alunos.csv"
+        num_extras = 0
+        compilar = false
+        %%FIM%%
+        <<nome>>
+        """)
+        write(joinpath(sub, "alunos.csv"), "Ana; 1\nBruno; 2\n")
+
+        # chamando de OUTRO diretório: o alunos.csv mora ao lado do modelo
+        outro = joinpath(d, "longe"); mkpath(outro)
+        cd(outro) do
+            r = gera_provas(p)
+            @test [a.nome for a in r.alunos] == ["Ana", "Bruno"]
+        end
+
+        # e de dentro da própria pasta também, claro
+        cd(sub) do
+            @test length(gera_provas("p.jtx").alunos) == 2
+        end
+
+        # o diretório atual tem prioridade quando o arquivo existe nos dois
+        write(joinpath(outro, "alunos.csv"), "Zé; 9\n")
+        cd(outro) do
+            @test [a.nome for a in gera_provas(p).alunos] == ["Zé"]
+        end
+
+        # e some de verdade: o erro nomeia os dois lugares
+        rm(joinpath(sub, "alunos.csv")); rm(joinpath(outro, "alunos.csv"))
+        err = cd(outro) do
+            try gera_provas(p); nothing catch e; e end
+        end
+        @test err isa GeraProvas.ErroModelo
+        @test occursin("procurei em", err.msg)
+        @test occursin(sub, err.msg)
+    end
+end

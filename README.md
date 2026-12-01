@@ -20,36 +20,65 @@ gera_provas("ED_20262_prova2.jtx")
 
 ## Instalação
 
-O pacote não vai para o registro geral: clone o repositório e use `develop`.
-
-```bash
-git clone https://github.com/rmsrosa/GeraProvas.jl.git
-```
+O pacote não está no registro geral, mas o repositório é público — então
+`Pkg.add` pela URL basta, sem clonar nada e sem credenciais:
 
 ```julia
 using Pkg
-Pkg.develop(path = "/caminho/para/GeraProvas.jl")
+Pkg.activate(joinpath(homedir(), "provas"))   # um ambiente só para as provas
+Pkg.add(url = "https://github.com/rmsrosa/GeraProvas.jl")
 ```
 
-Assim o pacote fica editável no lugar: um `git pull` já atualiza o que o Julia
-carrega, sem reinstalar nada.
+> Julia não expande `~` em caminhos: `Pkg.activate("~/provas")` cria um
+> diretório chamado `~`. Use `homedir()`, `expanduser("~/provas")` ou o caminho
+> completo.
 
-Na prática vale manter um ambiente só para as provas, com o pacote em `develop`
-e as provas numa pasta ao lado:
-
-```julia
-using Pkg
-Pkg.activate("~/provas")                           # uma vez
-Pkg.develop(path = "~/src/GeraProvas.jl")          # uma vez
-using GeraProvas                                   # em cada sessão
-```
-
-> Como o repositório é privado, `Pkg.add(url = ...)` só funciona com as
-> credenciais de Git configuradas na máquina (chave SSH ou `gh auth`). O
-> `develop` sobre um clone local evita esse atrito.
+Depois, em cada sessão, só `using GeraProvas`. Para trazer as novidades do
+repositório mais tarde, `Pkg.update()`.
 
 Para compilar os PDFs é preciso ter `latexmk` ou `pdflatex` no `PATH`. Sem eles,
 o pacote escreve os `.tex` e avisa.
+
+### Se você for mexer no pacote
+
+`Pkg.add` instala uma cópia somente-leitura em `~/.julia/packages`, presa a um
+commit. Para editar o código do pacote, use `develop` — e note que ele **já
+clona para você**, em `~/.julia/dev/GeraProvas`:
+
+```julia
+using Pkg
+Pkg.develop(url = "https://github.com/rmsrosa/GeraProvas.jl")
+```
+
+Só vale clonar à mão se você quiser o repositório em um lugar específico:
+
+```bash
+git clone https://github.com/rmsrosa/GeraProvas.jl.git ~/src/GeraProvas.jl
+```
+
+```julia
+Pkg.develop(path = joinpath(homedir(), "src", "GeraProvas.jl"))
+```
+
+Nos dois casos o pacote fica editável no lugar: um `git pull` já atualiza o que
+o Julia carrega, sem reinstalar.
+
+| | `add` | `develop` |
+|---|---|---|
+| precisa clonar? | não | não (`url=`) ou sim (`path=`) |
+| onde fica | `~/.julia/packages` (somente leitura) | `~/.julia/dev` ou onde você clonou |
+| dá para editar | não | sim |
+| como atualizar | `Pkg.update()` | `git pull` |
+
+### Os exemplos
+
+Eles vão junto no pacote instalado, inclusive via `add`. Para copiá-los para a
+sua pasta de trabalho:
+
+```julia
+using GeraProvas
+cp(joinpath(pkgdir(GeraProvas), "exemplos"), joinpath(homedir(), "provas", "exemplos"))
+```
 
 ---
 
