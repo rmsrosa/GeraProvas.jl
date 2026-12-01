@@ -2,7 +2,7 @@
   "name": "jtx-geraprovas",
   "displayName": "JTX — Julia + LaTeX (GeraProvas)",
   "description": "Realce de sintaxe para modelos .jtx (LaTeX com blocos Julia) e geração das provas direto no REPL do Julia.",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "publisher": "local",
   "license": "MIT",
   "engines": { "vscode": "^1.75.0" },
