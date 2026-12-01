@@ -2,7 +2,7 @@
   "name": "jlx-geraprovas",
   "displayName": "JLX — Julia + LaTeX (GeraProvas)",
   "description": "Realce de sintaxe para modelos .jlx (LaTeX com blocos Julia) e geração das provas direto no REPL do Julia.",
-  "version": "0.0.2",
+  "version": "0.0.1",
   "publisher": "local",
   "license": "MIT",
   "engines": { "vscode": "^1.75.0" },

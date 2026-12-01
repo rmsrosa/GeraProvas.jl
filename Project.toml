@@ -1,7 +1,7 @@
 name = "GeraProvas"
 uuid = "75f441e2-8abf-447c-b858-1295d1870054"
 authors = ["Ricardo M. S. Rosa"]
-version = "0.0.2"
+version = "0.0.1"
 
 [deps]
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"

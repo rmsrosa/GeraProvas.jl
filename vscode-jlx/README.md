@@ -58,10 +58,10 @@ VS Code instala sozinho se faltar).
 ### Opção 1 — copiar a pasta (mais simples, não precisa de nada)
 
 ```bash
-cp -r vscode-jlx ~/.vscode/extensions/jlx-geraprovas-0.0.2
+cp -r vscode-jlx ~/.vscode/extensions/jlx-geraprovas-0.0.1
 ```
 
-No Windows: `%USERPROFILE%\.vscode\extensions\jlx-geraprovas-0.0.2`.
+No Windows: `%USERPROFILE%\.vscode\extensions\jlx-geraprovas-0.0.1`.
 Reinicie o VS Code. Não há passo de build: a extensão é JavaScript puro.
 
 ### Opção 2 — empacotar em `.vsix`
@@ -69,7 +69,7 @@ Reinicie o VS Code. Não há passo de build: a extensão é JavaScript puro.
 ```bash
 cd vscode-jlx
 npx --yes @vscode/vsce package
-code --install-extension jlx-geraprovas-0.0.2.vsix
+code --install-extension jlx-geraprovas-0.0.1.vsix
 ```
 
 ### Opção 3 — desenvolver
