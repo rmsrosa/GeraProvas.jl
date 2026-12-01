@@ -183,13 +183,18 @@ mexida na lista desloca tudo).
 
 ## Duas vias a partir do mesmo modelo
 
-Se o modelo envolve as resoluções em `\resposta{...}`, `respostas = false` apaga
-todas sem editar nada:
+Se o modelo envolve as resoluções em `\resposta{...}`, o padrão é apagá-las: o
+que sai é a **via do aluno**, que é a que vai para a impressora. Passe
+`respostas = true` para a via com as resoluções, que vai para outro arquivo e
+não atropela a primeira:
 
 ```julia
-gera_provas("prova2.jtx")                                        # via do professor
-gera_provas("prova2.jtx"; respostas = false, saida = "prova2_alunos.tex")
+gera_provas("prova2.jtx")                      # -> prova2_questoes.tex   (aluno)
+gera_provas("prova2.jtx"; respostas = true)    # -> prova2_respostas.tex  (professor)
 ```
+
+O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
+`push!(gabarito, ...)`, não do `\resposta{...}`.
 
 ---
 
@@ -200,13 +205,13 @@ gera_provas("prova2.jtx"; respostas = false, saida = "prova2_alunos.tex")
 | `alunos` | — | caminho de arquivo, ou vetor de nomes / tuplas / `Aluno` |
 | `num_extras` | `0` | provas em branco acrescentadas ao fim |
 | `titulo` | `"Prova"` | título do gabarito |
+| `respostas` | `false` | `true` mantém os `\resposta{...}` e grava em `<radical>_respostas.tex` |
 | `saida`, `saida_gabarito` | `<radical>_questoes.tex`, `<radical>_gabarito.tex` | nomes de saída |
 | `dir_saida` | pasta do modelo | onde escrever |
 | `idioma` | `"brazil"` | idioma do babel (`"portuges"` ou `""` se faltar o pacote) |
 | `seed` | `20250101` | semente global |
 | `modo_seed` | `:por_aluno` | ou `:sequencial` |
 | `versao_base` | `1000` | versão do aluno `i` é `versao_base + i` |
-| `respostas` | `true` | `false` apaga os `\resposta{...}` |
 | `escapar_nomes` | `true` | escapa `nome`/`matricula` para LaTeX |
 | `compilar` | `true` | `false` escreve só os `.tex` |
 

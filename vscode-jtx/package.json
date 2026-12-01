@@ -45,8 +45,8 @@
         "icon": "$(run)"
       },
       {
-        "command": "jtx.gerarSemRespostas",
-        "title": "GeraProvas: gerar a via do aluno (sem respostas)",
+        "command": "jtx.gerarComRespostas",
+        "title": "GeraProvas: gerar a via com as respostas",
         "category": "GeraProvas"
       },
       {
@@ -61,11 +61,11 @@
       ],
       "editor/context": [
         { "command": "jtx.gerar", "when": "resourceLangId == jtx", "group": "z_jtx@1" },
-        { "command": "jtx.gerarSemRespostas", "when": "resourceLangId == jtx", "group": "z_jtx@2" }
+        { "command": "jtx.gerarComRespostas", "when": "resourceLangId == jtx", "group": "z_jtx@2" }
       ],
       "commandPalette": [
         { "command": "jtx.gerar", "when": "resourceLangId == jtx" },
-        { "command": "jtx.gerarSemRespostas", "when": "resourceLangId == jtx" },
+        { "command": "jtx.gerarComRespostas", "when": "resourceLangId == jtx" },
         { "command": "jtx.abrirPdf", "when": "resourceLangId == jtx" }
       ]
     },
@@ -83,12 +83,12 @@
         "jtx.comando": {
           "type": "string",
           "default": "using GeraProvas; gera_provas(raw\"${file}\")",
-          "markdownDescription": "Código Julia enviado ao REPL por `GeraProvas: gerar provas deste modelo`. `${file}` vira o caminho absoluto do arquivo `.jtx`; `${fileDirname}` e `${workspaceFolder}` também funcionam."
+          "markdownDescription": "Código Julia enviado ao REPL por `GeraProvas: gerar provas deste modelo`, que produz a via do aluno. `${file}` vira o caminho absoluto do arquivo `.jtx`; `${fileDirname}` e `${workspaceFolder}` também funcionam."
         },
-        "jtx.comandoSemRespostas": {
+        "jtx.comandoComRespostas": {
           "type": "string",
-          "default": "using GeraProvas; gera_provas(raw\"${file}\"; respostas = false)",
-          "markdownDescription": "Código Julia enviado ao REPL por `GeraProvas: gerar a via do aluno`."
+          "default": "using GeraProvas; gera_provas(raw\"${file}\"; respostas = true)",
+          "markdownDescription": "Código Julia enviado ao REPL por `GeraProvas: gerar a via com as respostas`."
         },
         "jtx.salvarAntes": {
           "type": "boolean",

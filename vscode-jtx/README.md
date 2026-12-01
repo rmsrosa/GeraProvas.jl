@@ -30,9 +30,9 @@ Com um `.jtx` aberto:
 
 | | |
 |---|---|
-| `Ctrl+Alt+Enter` (⌘⌥⏎ no Mac) | envia `gera_provas("este arquivo")` ao REPL do Julia |
+| `Ctrl+Alt+Enter` (⌘⌥⏎ no Mac) | envia `gera_provas("este arquivo")` ao REPL do Julia — a via do aluno |
 | botão ▷ na barra do editor | o mesmo |
-| paleta → *GeraProvas: gerar a via do aluno* | o mesmo com `respostas = false` |
+| paleta → *GeraProvas: gerar a via com as respostas* | o mesmo com `respostas = true` |
 | paleta → *GeraProvas: abrir o PDF gerado* | abre o `_questoes.pdf` |
 
 O REPL é reaproveitado entre execuções (nada de pagar a precompilação de novo), e
@@ -43,7 +43,7 @@ O comando enviado é configurável — por exemplo, para usar um ambiente própr
 ```jsonc
 // settings.json
 "jtx.comando": "using GeraProvas; gera_provas(raw\"${file}\"; compilar = true)",
-"jtx.comandoSemRespostas": "using GeraProvas; gera_provas(raw\"${file}\"; respostas = false, saida = \"alunos.tex\")",
+"jtx.comandoComRespostas": "using GeraProvas; gera_provas(raw\"${file}\"; respostas = true, compilar = true)",
 "jtx.salvarAntes": true
 ```
 
