@@ -1,0 +1,19 @@
+{
+  "comments": { "lineComment": "%" },
+  "brackets": [["{", "}"], ["[", "]"], ["(", ")"]],
+  "autoClosingPairs": [
+    { "open": "{", "close": "}" },
+    { "open": "[", "close": "]" },
+    { "open": "(", "close": ")" },
+    { "open": "\"", "close": "\"", "notIn": ["string"] },
+    { "open": "<<", "close": ">>" },
+    { "open": "$", "close": "$", "notIn": ["string"] }
+  ],
+  "surroundingPairs": [["{", "}"], ["[", "]"], ["(", ")"], ["\"", "\""], ["$", "$"]],
+  "folding": {
+    "markers": {
+      "start": "^\\s*%%\\s*(CONFIG|PREAMBULO|PREÂMBULO|VARIAVEIS|VARIÁVEIS|JULIA|COMANDO|NOTAS)\\s*%%",
+      "end": "^\\s*%%\\s*FIM\\s*%%"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+%%CONFIG%%
+# Parâmetros lidos pelo pacote. No REPL:
+#     using GeraProvas; gera_provas("prova_exemplo.jtx")
+titulo     = "Prova de Matemática"
+alunos     = "alunos.csv"
+num_extras = 2
+compilar   = false
+%%FIM%%
+
+%%PREAMBULO%%
+% Pacotes/macros extras usados pela sua prova.
+\usepackage{xcolor}
+\newcommand{\resposta}[1]{\bigskip\noindent\textcolor{gray}{\underline{Resposta:} #1}\medskip}
+%%FIM%%
+
+%%VARIAVEIS%%
+# Este bloco é código Julia executado para CADA aluno (com semente própria).
+# Use rand(...) à vontade: as provas são reprodutíveis.
+
+nome_disp      = isempty(nome)      ? raw"\underline{\hspace{8cm}}" : nome
+matricula_disp = isempty(matricula) ? raw"\underline{\hspace{3cm}}" : matricula
+
+a = rand(2:9)
+b = rand(2:9)
+soma = a + b
+
+# Múltipla escolha: a 1ª é a correta, as demais são distratores.
+mc = alternativas(soma, soma + 1, soma - 1, a * b)
+
+# Um exemplo com número decimal (formatado com vírgula por num()).
+preco = round(rand(10:0.5:50); digits = 2)
+qtd   = rand(2:6)
+total = preco * qtd
+
+# t"..." resolve sinal, coeficiente 1 e coeficiente 0 sozinho.
+c, d = rand((-1,1)) * rand(1:5), rand((-1,1)) * rand(1:5)
+eq = t"$c x + $d"
+
+push!(gabarito, "Q1" => soma)
+push!(gabarito, "Q2" => mc.letra)
+push!(gabarito, "Q3" => num(total))
+# Atenção: os VALORES do gabarito entram no .tex como LaTeX cru (é o que permite
+# registrar uma resposta como \frac{1}{5}). Então eles carregam os próprios $...$
+# — e um "$" literal, como em "R$", precisa de barra: "R\\\$".
+push!(gabarito, "Q4" => "\$x = $(num_math(-d // c))\$")
+%%FIM%%
+
+\begin{center}
+  {\Large\textbf{Prova de Matemática}}\\[0.3em]
+  Versão <<versao>>
+\end{center}
+
+\noindent Aluno(a): \textbf{<<nome_disp>>} \hfill Matrícula: <<matricula_disp>>\\[0.4em]
+\hrule
+\vspace{1.2em}
+
+\textbf{Questão 1.} (Dissertativa) Calcule o valor de $<<a>> + <<b>>$.
+\resposta{$<<soma>>$}
+
+\vspace{2cm}
+
+\textbf{Questão 2.} (Múltipla escolha) Assinale a alternativa que representa o valor de $<<a>> + <<b>>$:
+<<mc.latex>>
+\resposta{letra (<<mc.letra>>)}
+
+\vspace{0.8em}
+\textbf{Questão 3.} (Dissertativa) Um produto custa R\$~<<num(preco)>> a unidade.
+Qual é o valor total da compra de <<qtd>> unidades?
+\resposta{R\$~<<num(total)>>}
+
+\vspace{2cm}
+
+\textbf{Questão 4.} Resolva $<<eq>> = 0$.
+\resposta{$x = <<num_math(-d//c)>>$}

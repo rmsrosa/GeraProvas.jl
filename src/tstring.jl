@@ -1,0 +1,324 @@
+# =============================================================================
+#  tstring.jl -- o macro `t"..."`
+#
+#  Monta expressões LaTeX em que os COEFICIENTES são aleatórios, resolvendo
+#  automaticamente os problemas clássicos:
+#
+#    * sinal duplo:        "+ -3 x"      ->  "- 3 x"
+#    * coeficiente 1:      "1 x^2"       ->  "x^2"
+#    * coeficiente 0:      "+ 0 x^2"     ->  (termo desaparece, junto com o x^2)
+#    * tudo zero:          ""            ->  "0"
+#    * decimais em pt-BR:  "2.5"         ->  "2{,}5"
+#
+#  Interpolações dentro de chaves `{...}` (expoentes, índices, argumentos de
+#  macros) são tratadas como `:inline`: entram crus, sem lógica de sinal.
+#
+#      a, b = 2, -4
+#      t"$(2a) x + $(a*b) x^2 - $b y"   ->  "4 x - 8 x^2 + 4 y"
+#      t"$a x^{$(a+1)}"                 ->  "2 x^{3}"
+# =============================================================================
+
+# '{' e '}' saíram: chaves agora são grupo "inline", não soma
+const _RESET = Set{Char}(['=', '(', '[', ',', ':', ';'])
+
+_brace_delta(s) = count(==('{'), s) - count(==('}'), s)
+
+# -----------------------------------------------------------------------------
+#  Formatação de números crus para LaTeX
+# -----------------------------------------------------------------------------
+
+"""
+    _latexnum(x) -> String
+
+Número pronto para modo matemático. Inteiros saem como estão; racionais viram
+`\\frac`; floats usam vírgula decimal protegida (`2{,}5`) e perdem zeros
+inúteis (`2.0` -> `2`).
+"""
+function _latexnum(x)
+    if x isa Integer
+        return string(x)
+    elseif x isa Rational
+        d = denominator(x)
+        return d == 1 ? string(numerator(x)) : "\\frac{$(numerator(x))}{$d}"
+    elseif x isa AbstractFloat
+        isfinite(x) || return string(x)
+        r = round(x; digits = _DIG_LATEX[])
+        isinteger(r) && return string(Integer(round(r)))
+        s = string(r)
+        occursin('e', s) && return replace(s, "." => "{,}")   # notação científica: não mexe
+        s = rstrip(rstrip(s, '0'), '.')
+        return replace(s, "." => "{,}")
+    else
+        return string(x)
+    end
+end
+
+# casas decimais usadas por _latexnum (ajustável via `casas_decimais!`)
+const _DIG_LATEX = Ref(6)
+
+"""
+    casas_decimais!(n)
+
+Define quantas casas decimais `t"..."` usa ao arredondar floats (padrão: 6).
+"""
+casas_decimais!(n::Integer) = (_DIG_LATEX[] = Int(n); n)
+
+"""
+    _sign_mag(v, sgn, tem_fator) -> (Char, String)
+
+Combina o conector escrito no modelo (`sgn`, '+' ou '-') com o sinal do valor
+`v` e devolve o sinal efetivo e o módulo já formatado. Com `tem_fator` e
+`abs(v) == 1`, o módulo sai vazio (para escrever `x^2` em vez de `1 x^2`).
+"""
+function _sign_mag(v, sgn::Char, tem_fator::Bool)
+    if v isa Real
+        s = (v < 0) ⊻ (sgn == '-') ? '-' : '+'
+        a = abs(v)
+        mag = (tem_fator && a == 1) ? "" : _latexnum(a)
+        return s, mag
+    else
+        return sgn, string(v)
+    end
+end
+
+# -----------------------------------------------------------------------------
+#  Parsing do template
+# -----------------------------------------------------------------------------
+
+# Acha o fecha-delimitador que casa com o abre em `i` (ignorando o que estiver
+# dentro de "strings"). Devolve o índice ou `nothing` se não casar.
+function _match_delim(s::AbstractString, i::Integer, abre::Char, fecha::Char)
+    d = 0
+    k = i
+    emstr = false
+    while k <= lastindex(s)
+        c = s[k]
+        if emstr
+            c == '\\' && k < lastindex(s) && (k = nextind(s, k); k = nextind(s, k); continue)
+            c == '"' && (emstr = false)
+        elseif c == '"'
+            emstr = true
+        elseif c == abre
+            d += 1
+        elseif c == fecha
+            d -= 1
+            d == 0 && return k
+        end
+        k = nextind(s, k)
+    end
+    return nothing
+end
+
+"""
+    _parse_t(template) -> Vector{Tuple{Symbol,String}}
+
+Quebra o template em segmentos alternados `(:lit, texto)` / `(:interp, código)`,
+sempre começando e terminando em `:lit` (eventualmente vazio). Reconhece
+`\$nome`, `\$(expressão)` e trata `\\\$` como dólar literal do LaTeX.
+"""
+function _parse_t(template::AbstractString)
+    segs = Tuple{Symbol,String}[]
+    buf  = IOBuffer()
+    i, n = firstindex(template), lastindex(template)
+    while i <= n
+        c = template[i]
+        j = i < n ? nextind(template, i) : nothing
+        if c == '\\' && j !== nothing && template[j] == '$'
+            print(buf, "\\\$")                       # \$ do LaTeX: não é interpolação
+            i = nextind(template, j); continue
+        elseif c == '$' && j !== nothing
+            nc = template[j]
+            if nc == '('
+                k = _match_delim(template, j, '(', ')')
+                k === nothing && error("t\"...\": parêntese não fechado em \$(...): $(template[i:end])")
+                push!(segs, (:lit, String(take!(buf))))
+                push!(segs, (:interp, String(template[nextind(template, j):prevind(template, k)])))
+                i = nextind(template, k); continue
+            elseif Base.is_id_start_char(nc)
+                k = j
+                while k <= n && Base.is_id_char(template[k])
+                    k = nextind(template, k)
+                end
+                push!(segs, (:lit, String(take!(buf))))
+                push!(segs, (:interp, String(template[j:prevind(template, k)])))
+                i = k; continue
+            end
+        end
+        print(buf, c)
+        i = nextind(template, i)
+    end
+    push!(segs, (:lit, String(take!(buf))))
+    return segs
+end
+
+"""
+    _split_conector(s) -> (prefixo, sinal)
+
+Separa um `+` ou `-` final de `s` (o conector que pertence ao PRÓXIMO termo).
+Sem conector explícito, o sinal é '+'.
+"""
+function _split_conector(s::AbstractString)
+    p = rstrip(s)
+    if !isempty(p) && (last(p) in ('+', '-'))
+        return String(chop(p)), last(p)
+    end
+    return String(s), '+'
+end
+
+# caracteres que encerram o "fator" que acompanha um coeficiente
+const _FATOR_STOP = Set{Char}(['+', '-', '=', '(', ')', '[', ']', ',', ';', ':',
+                               '$', '&', '<', '>', '|', '/', '*', '!', '?', '"',
+                               '\n', '\r'])
+
+"""
+    _extract_factor(s) -> (fator, resto)
+
+Separa o monômio que vem imediatamente depois de um coeficiente, para que ele
+possa desaparecer junto quando o coeficiente for zero e para que o `1` possa
+ser omitido. Aceita letras, dígitos, `^`, `_`, `'`, macros `\\nome` e grupos
+`{...}` balanceados; para em qualquer conector, delimitador ou chave solta.
+
+    _extract_factor(" x )( y + ")  ->  (" x", " )( y + ")
+    _extract_factor(" x^{")        ->  (" x^", "{")
+"""
+function _extract_factor(s::AbstractString)
+    i = firstindex(s)
+    n = lastindex(s)
+    fim = 0                      # último índice incluído no fator (0 = nada)
+    while i <= n
+        c = s[i]
+        if c in _FATOR_STOP
+            break
+        elseif isspace(c)
+            i = nextind(s, i)
+        elseif c == '{'
+            k = _match_delim(s, i, '{', '}')
+            k === nothing && break           # chave solta: pertence ao resto
+            fim = k
+            i = nextind(s, k)
+        elseif c == '}'
+            break
+        elseif c == '\\'
+            j = i < n ? nextind(s, i) : nothing
+            (j === nothing || !isletter(s[j])) && break   # \\ , \$ , \% ...
+            fim = i
+            i = j
+            while i <= n && isletter(s[i])
+                fim = i
+                i = nextind(s, i)
+            end
+        else
+            fim = i
+            i = nextind(s, i)
+        end
+    end
+    fim == 0 && return ("", String(s))
+    return (String(s[firstindex(s):fim]), String(s[nextind(s, fim):end]))
+end
+
+# -----------------------------------------------------------------------------
+#  Agrupamento em itens, marcando interpolações dentro de {…} como :inline
+# -----------------------------------------------------------------------------
+function _build_items(template::AbstractString)
+    segs = _parse_t(template)
+    idxs = [k for k in eachindex(segs) if segs[k][1] === :interp]
+    depth = Dict{Int,Int}(); d = 0
+    for k in eachindex(segs)
+        segs[k][1] === :lit ? (d += _brace_delta(segs[k][2])) : (depth[k] = d)
+    end
+    items = Any[]
+    isempty(idxs) && return push!(items, (:fix, segs[1][2]))   # template sem interpolação
+    prefix, sign = _split_conector(segs[1][2])
+    push!(items, (:fix, prefix)); pending = sign
+    nint = length(idxs)
+    for (ord, k) in enumerate(idxs)
+        inline = depth[k] > 0
+        following = segs[k+1][2]
+        next_inline = ord < nint && depth[idxs[ord+1]] > 0
+        if inline
+            push!(items, (:inline, segs[k][2])); remainder = following
+        else
+            factor, remainder = _extract_factor(following)
+            push!(items, (:term, pending, segs[k][2], factor))
+        end
+        if ord < nint
+            if next_inline
+                push!(items, (:fix, remainder)); pending = '+'
+            else
+                pre, sgn = _split_conector(remainder)
+                push!(items, (:midfix, String(pre))); pending = sgn
+            end
+        else
+            push!(items, (:tailfix, remainder))
+        end
+    end
+    return items
+end
+
+# -----------------------------------------------------------------------------
+#  Montagem em runtime
+# -----------------------------------------------------------------------------
+function _assemble_t(items)
+    out = IOBuffer(); first = true; emitted = false; had_term = false
+    for it in items
+        tag = it[1]
+        if tag === :inline
+            v = it[2]
+            print(out, v isa Real ? _latexnum(v) : string(v))   # número cru, sem lógica de termo
+        elseif tag === :term
+            _, sgn, v, factor = it
+            had_term = true
+            (v isa Real && v == 0) && continue
+            s, mag = _sign_mag(v, sgn, !isempty(factor))
+            first ? print(out, s == '-' ? "-" : "", mag, isempty(mag) ? lstrip(factor) : factor) :
+                    print(out, " ", s, " ", mag, factor)
+            first = false; emitted = true
+        else
+            text = it[2]; p = rstrip(text)
+            # conector so-de-espaco antes de qualquer termo emitido: nao polui o inicio
+            (first && isempty(strip(text))) && continue
+            reset = !isempty(p) && (last(p) in _RESET)
+            if reset
+                (first && had_term && !emitted) && print(out, "0")
+                first = true; emitted = false; had_term = false
+            end
+            print(out, text)
+            if !isempty(p) && !reset && (tag !== :midfix || !isempty(strip(text)))
+                first = false
+            end
+        end
+    end
+    (first && had_term && !emitted) && print(out, "0")
+    return _colapsa_espacos(String(take!(out)))
+end
+
+# Espacos horizontais repetidos sao irrelevantes em LaTeX, mas poluem o .tex
+# gerado (e os diffs). O espaco final tambem sobra quando um termo com
+# coeficiente zero desaparece e leva o conector embora. Quebras de linha ficam.
+_colapsa_espacos(s::AbstractString) =
+    rstrip(replace(s, r"[ \t]{2,}" => " "), (' ', '\t'))
+
+# -----------------------------------------------------------------------------
+#  O macro
+# -----------------------------------------------------------------------------
+"""
+    t"..."
+
+String de template para expressões LaTeX com coeficientes variáveis. Veja o
+cabeçalho de `src/tstring.jl` para a lista de ajustes automáticos.
+"""
+macro t_str(template::String)
+    elems = Any[]
+    for it in _build_items(template)
+        tag = it[1]
+        if tag === :term
+            _, sgn, exprstr, factor = it
+            push!(elems, Expr(:tuple, QuoteNode(:term), sgn, esc(Meta.parse(exprstr)), factor))
+        elseif tag === :inline
+            push!(elems, Expr(:tuple, QuoteNode(:inline), esc(Meta.parse(it[2]))))
+        else
+            push!(elems, Expr(:tuple, QuoteNode(tag), it[2]))
+        end
+    end
+    return Expr(:call, _assemble_t, Expr(:tuple, elems...))
+end

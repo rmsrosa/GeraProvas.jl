@@ -1,0 +1,10 @@
+using GeraProvas
+using Test
+
+@testset "GeraProvas.jl" begin
+    include("test_tstring.jl")
+    include("test_formatacao.jl")
+    include("test_alternativas.jl")
+    include("test_modelo.jl")
+    include("test_integracao.jl")
+end
