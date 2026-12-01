@@ -12,9 +12,24 @@ function _radical(modelo_path::AbstractString)
     return String(replace(stem, r"[\s_-]*modelo$"i => ""))
 end
 
-_como_alunos(v::AbstractVector{Aluno}) = collect(v)
-_como_alunos(p::AbstractString) = ler_alunos(p)
-_como_alunos(v::AbstractVector) = Aluno[_um_aluno(x) for x in v]
+"""
+    _resolver_lista(p, base) -> String
+
+Um caminho relativo em `alunos` pode ter vindo do `%%CONFIG%%`, que mora junto
+do modelo, ou de uma keyword digitada no REPL, que é relativa ao diretório
+atual. Procura nos dois lugares, nessa ordem, antes de desistir.
+"""
+function _resolver_lista(p::AbstractString, base::AbstractString)
+    (isabspath(p) || isfile(p)) && return String(p)
+    alt = joinpath(base, p)
+    isfile(alt) && return String(alt)
+    throw(ErroModelo("lista de alunos não encontrada: procurei em " *
+                     "$(abspath(p)) e em $(abspath(alt))."))
+end
+
+_como_alunos(v::AbstractVector{Aluno}, base) = collect(v)
+_como_alunos(p::AbstractString, base) = ler_alunos(_resolver_lista(p, base))
+_como_alunos(v::AbstractVector, base) = Aluno[_um_aluno(x) for x in v]
 _um_aluno(a::Aluno) = a
 _um_aluno(s::AbstractString) = Aluno(s)
 _um_aluno(t::Tuple) = Aluno(String(t[1]), length(t) > 1 ? String(t[2]) : "")
@@ -34,7 +49,10 @@ keywords passadas aqui têm prioridade sobre ele.
 # Parâmetros
 
 - `alunos`      : caminho de um arquivo (`"alunos.csv"`), ou um vetor de nomes,
-                  de tuplas `("Nome", "Matrícula")` ou de `Aluno`.
+                  de tuplas `("Nome", "Matrícula")` ou de `Aluno`. Um caminho
+                  relativo é procurado no diretório atual e, se não estiver lá,
+                  ao lado do modelo — então `alunos = "alunos.csv"` no
+                  `%%CONFIG%%` funciona de onde quer que você chame.
 - `num_extras`  : quantas provas em branco (sem nome/matrícula) acrescentar ao
                   fim da lista.
 - `titulo`      : título usado no gabarito.
@@ -115,7 +133,8 @@ function _gera_provas(modelo::ModeloProva;
     # ---- lista de alunos -----------------------------------------------------
     lista = Aluno[]
     fonte = alunos === nothing ? (isempty(alunos_path) ? nothing : alunos_path) : alunos
-    fonte !== nothing && append!(lista, _como_alunos(fonte))
+    fonte !== nothing &&
+        append!(lista, _como_alunos(fonte, dirname(abspath(modelo.caminho))))
     num_extras > 0 && append!(lista, fill(Aluno("", ""), num_extras))
     isempty(lista) && throw(ErroModelo(
         "nenhum aluno para gerar. Informe `alunos` (arquivo ou vetor) e/ou `num_extras`."))
