@@ -97,7 +97,7 @@ end
         titulo = "T"
         num_extras = 2
         compilar = false
-        respostas = false
+        respostas = true
         versao_base = 500
         modo_seed = :sequencial
         escapar_nomes = false
@@ -110,5 +110,7 @@ end
         @test length(r.alunos) == 2
         @test occursin("corpo 501", read(r.saida, String))
         @test !occursin("babel", read(r.saida, String))
+        # `respostas = true` vindo do %%CONFIG%% também renomeia a saída
+        @test basename(r.saida) == "cfg_respostas.tex"
     end
 end

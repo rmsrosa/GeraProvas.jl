@@ -53,16 +53,31 @@ end
     end
 end
 
-@testset "respostas = false apaga as resoluções" begin
+@testset "respostas: via do aluno é o padrão" begin
     mktempdir() do d
         p = escreve_modelo(d)
-        com  = gera_provas(p; saida = "com.tex")
-        sem  = gera_provas(p; saida = "sem.tex", respostas = false)
+        sem = gera_provas(p)                      # padrão: sem as resoluções
+        com = gera_provas(p; respostas = true)
+
         @test occursin("renewcommand{\\resposta}[1]{}", read(sem.saida, String))
         @test !occursin("renewcommand{\\resposta}[1]{}", read(com.saida, String))
+
+        # as duas vias vão para arquivos diferentes, uma não apaga a outra
+        @test basename(sem.saida) == "p_questoes.tex"
+        @test basename(com.saida) == "p_respostas.tex"
+        @test isfile(sem.saida) && isfile(com.saida)
+
+        # o gabarito é o mesmo nos dois casos
+        @test basename(sem.saida_gabarito) == basename(com.saida_gabarito)
+        @test read(sem.saida_gabarito, String) == read(com.saida_gabarito, String)
+
         # o corpo é idêntico: muda só o preâmbulo
         corpo(f) = split(read(f, String), "\\begin{document}")[2]
         @test corpo(com.saida) == corpo(sem.saida)
+
+        # `saida` explícito continua mandando, com ou sem respostas
+        @test basename(gera_provas(p; saida = "x.tex").saida) == "x.tex"
+        @test basename(gera_provas(p; respostas = true, saida = "y.tex").saida) == "y.tex"
     end
 end
 

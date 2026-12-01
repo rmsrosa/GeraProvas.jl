@@ -38,10 +38,16 @@ keywords passadas aqui têm prioridade sobre ele.
 - `num_extras`  : quantas provas em branco (sem nome/matrícula) acrescentar ao
                   fim da lista.
 - `titulo`      : título usado no gabarito.
+- `respostas`   : por padrão `false`, e aí tudo o que estiver dentro de
+                  `\\resposta{...}` é apagado: a saída é a via do aluno. Com
+                  `true`, as resoluções ficam no documento e o arquivo passa a
+                  se chamar `<radical>_respostas.tex`, para não sobrescrever a
+                  via do aluno.
 - `saida`, `saida_gabarito`, `dir_saida` : nomes/pasta dos arquivos gerados.
-                  Por padrão, `<radical>_questoes.tex` e `<radical>_gabarito.tex`
-                  na pasta do modelo, onde `<radical>` é o nome do modelo sem a
-                  extensão e sem o sufixo `modelo`.
+                  Por padrão, na pasta do modelo, `<radical>_gabarito.tex` e
+                  `<radical>_questoes.tex` (ou `<radical>_respostas.tex`, com
+                  `respostas = true`), onde `<radical>` é o nome do modelo sem
+                  a extensão e sem o sufixo `modelo`.
 - `idioma`      : idioma do babel. Se o seu TeX Live não tiver o pacote de
                   português, use `"portuges"` ou `""` para desativar o babel.
 - `seed`        : muda TODO o conjunto de provas de forma reprodutível.
@@ -49,8 +55,6 @@ keywords passadas aqui têm prioridade sobre ele.
                   então inserir ou remover um aluno NÃO altera as provas dos
                   demais. `:sequencial` reproduz o script antigo (um só stream).
 - `versao_base` : o número de versão do aluno `i` é `versao_base + i` (padrão 1000).
-- `respostas`   : `false` apaga tudo o que estiver dentro de `\\resposta{...}`,
-                  para imprimir a via do aluno a partir do mesmo modelo.
 - `escapar_nomes`: por padrão `nome` e `matricula` chegam ao modelo já escapados
                   para LaTeX (um `&` ou `_` em um nome não derruba mais o PDF).
                   Use `false` para recebê-los crus; de todo modo eles estão em
@@ -66,17 +70,17 @@ Uma `NamedTuple` com `(; saida, saida_gabarito, pdf, pdf_gabarito, alunos, gabar
 ```julia
 using GeraProvas
 
-# tudo configurado no proprio modelo (bloco %%CONFIG%%)
-gera_provas("ED_20262_prova2.jtx")
+# a via do aluno, com tudo configurado no proprio modelo (bloco %%CONFIG%%)
+gera_provas("ED_20262_prova2.jtx")          # -> ED_20262_prova2_questoes.tex
+
+# a mesma prova com as resolucoes, em um arquivo a parte
+gera_provas("ED_20262_prova2.jtx"; respostas = true)
+                                            # -> ED_20262_prova2_respostas.tex
 
 # ou explicitamente
 gera_provas("ED_20262_prova2.jtx";
             alunos = "alunos.csv", num_extras = 10,
             titulo = "Prova no. 2 ED")
-
-# via do aluno, sem as resolucoes
-gera_provas("ED_20262_prova2.jtx"; respostas = false,
-            saida = "prova2_alunos.tex", compilar = true)
 ```
 """
 function gera_provas(modelo_path::AbstractString; kwargs...)
@@ -95,14 +99,16 @@ function _gera_provas(modelo::ModeloProva;
     alunos_path::AbstractString = "",            # compat
     num_extras::Integer = 0,
     titulo::AbstractString = "Prova",
+    # `respostas` vem antes de `saida` porque o nome padrão depende dele.
+    respostas::Bool = false,
     dir_saida::AbstractString = dirname(abspath(modelo.caminho)),
-    saida::AbstractString = _radical(modelo.caminho) * "_questoes.tex",
+    saida::AbstractString = _radical(modelo.caminho) *
+                            (respostas ? "_respostas" : "_questoes") * ".tex",
     saida_gabarito::AbstractString = _radical(modelo.caminho) * "_gabarito.tex",
     idioma::AbstractString = "brazil",
     seed::Integer = 20250101,
     modo_seed::Symbol = :por_aluno,
     versao_base::Integer = 1000,
-    respostas::Bool = true,
     escapar_nomes::Bool = true,
     compilar::Bool = true,
 )
@@ -158,7 +164,9 @@ function _gera_provas(modelo::ModeloProva;
     nomeados = count(a -> !anonimo(a), lista)
     println("✓ $n prova(s) ($nomeados com nome, $(n - nomeados) em branco) em: $out_provas")
     println("✓ Gabarito em: $out_gabarito")
-    respostas || println("  (respostas = false: as resoluções do \\resposta{} foram omitidas)")
+    println(respostas ?
+        "  (respostas = true: as resoluções do \\resposta{} estão no documento)" :
+        "  (via do aluno; use respostas = true para a via com as resoluções)")
 
     pdf = pdf_gab = nothing
     if compilar

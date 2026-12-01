@@ -74,7 +74,11 @@ function abrirPdf() {
   const radical = path
     .basename(ed.document.uri.fsPath, path.extname(ed.document.uri.fsPath))
     .replace(/[\s_-]*modelo$/i, '');
-  const candidatos = [`${radical}_questoes.pdf`, `${radical}_gabarito.pdf`]
+  const candidatos = [
+    `${radical}_questoes.pdf`,
+    `${radical}_respostas.pdf`,
+    `${radical}_gabarito.pdf`,
+  ]
     .map((n) => path.join(dir, n))
     .filter((p) => fs.existsSync(p));
   if (candidatos.length === 0) {
@@ -89,7 +93,7 @@ function abrirPdf() {
 function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand('jtx.gerar', () => enviar('comando')),
-    vscode.commands.registerCommand('jtx.gerarSemRespostas', () => enviar('comandoSemRespostas')),
+    vscode.commands.registerCommand('jtx.gerarComRespostas', () => enviar('comandoComRespostas')),
     vscode.commands.registerCommand('jtx.abrirPdf', abrirPdf)
   );
 }
