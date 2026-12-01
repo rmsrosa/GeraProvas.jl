@@ -22,5 +22,5 @@ Manifest.toml
 # *.pdf
 
 # VS Code extension
-vscode-jtx/node_modules/
-vscode-jtx/*.vsix
+vscode-jlx/node_modules/
+vscode-jlx/*.vsix

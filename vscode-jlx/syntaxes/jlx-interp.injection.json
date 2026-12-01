@@ -1,16 +1,16 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "name": "JTX interpolação",
-  "scopeName": "source.jtx.interpolacao",
-  "injectionSelector": "L:source.jtx -meta.embedded.block.julia -comment.block.ignored.jtx",
+  "name": "JLX interpolação",
+  "scopeName": "source.jlx.interpolacao",
+  "injectionSelector": "L:source.jlx -meta.embedded.block.julia -comment.block.ignored.jlx",
   "patterns": [{ "include": "#interpolacao" }],
   "repository": {
     "interpolacao": {
       "comment": "Injetado em QUALQUER nível do LaTeX, inclusive dentro de \\[...\\], ambientes e argumentos de macro.",
       "begin": "<<",
       "end": ">>",
-      "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.jtx" } },
-      "endCaptures":   { "0": { "name": "punctuation.section.embedded.end.jtx" } },
+      "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.jlx" } },
+      "endCaptures":   { "0": { "name": "punctuation.section.embedded.end.jlx" } },
       "name": "meta.embedded.inline.julia",
       "patterns": [{ "include": "source.julia" }]
     }

@@ -1,6 +1,6 @@
 %%CONFIG%%
 # Parâmetros lidos pelo pacote. No REPL:
-#     using GeraProvas; gera_provas("prova_exemplo.jtx")
+#     using GeraProvas; gera_provas("prova_exemplo.jlx")
 titulo     = "Prova de Matemática"
 alunos     = "alunos.csv"
 num_extras = 2

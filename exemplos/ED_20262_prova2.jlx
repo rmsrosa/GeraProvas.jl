@@ -1,6 +1,6 @@
 %%CONFIG%%
 # Parâmetros de geração: lidos pelo próprio pacote.
-# No REPL basta:  using GeraProvas; gera_provas("ED_20262_prova2.jtx")
+# No REPL basta:  using GeraProvas; gera_provas("ED_20262_prova2.jlx")
 titulo      = "Prova no. 2 ED"
 alunos      = "alunos.csv"   # comente esta linha para gerar só provas em branco
 num_extras  = 10

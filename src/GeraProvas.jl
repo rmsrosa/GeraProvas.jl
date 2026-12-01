@@ -2,7 +2,7 @@
     GeraProvas
 
 Gera provas personalizadas por aluno — uma por página do PDF — a partir de um
-modelo que mistura LaTeX e Julia (arquivos `.jtx`).
+modelo que mistura LaTeX e Julia (arquivos `.jlx`).
 
 Cada aluno recebe as MESMAS perguntas, com números diferentes. As questões
 podem ser dissertativas ou de múltipla escolha (com as alternativas
@@ -10,7 +10,7 @@ embaralhadas), e um arquivo de gabarito é gerado junto.
 
 ```julia
 using GeraProvas
-gera_provas("minha_prova.jtx")
+gera_provas("minha_prova.jlx")
 ```
 
 Veja [`gera_provas`](@ref), [`@t_str`](@ref), [`alternativas`](@ref) e o

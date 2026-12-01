@@ -1,5 +1,5 @@
 # =============================================================================
-#  modelo.jl -- leitura da lista de alunos e do arquivo de modelo (.jtx / .tex)
+#  modelo.jl -- leitura da lista de alunos e do arquivo de modelo (.jlx / .tex)
 # =============================================================================
 
 """

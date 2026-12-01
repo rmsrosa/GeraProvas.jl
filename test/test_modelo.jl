@@ -57,7 +57,7 @@ end
     # %%COMANDO%% é descartado; marcadores acentuados valem
     m3 = ler_modelo_texto("""
     %%COMANDO%%
-    gera_provas("x.jtx")
+    gera_provas("x.jlx")
     %%PREÂMBULO%%
     \\usepackage{tasks}
     %%FIM%%
@@ -75,9 +75,9 @@ end
 
 @testset "_radical" begin
     @test GeraProvas._radical("ED_20262_prova2_modelo.tex") == "ED_20262_prova2"
-    @test GeraProvas._radical("/a/b/ED_20262_prova2.jtx")    == "ED_20262_prova2"
-    @test GeraProvas._radical("prova-modelo.jtx")            == "prova"
-    @test GeraProvas._radical("Prova Modelo.jtx")            == "Prova"
+    @test GeraProvas._radical("/a/b/ED_20262_prova2.jlx")    == "ED_20262_prova2"
+    @test GeraProvas._radical("prova-modelo.jlx")            == "prova"
+    @test GeraProvas._radical("Prova Modelo.jlx")            == "Prova"
 end
 
 @testset "_CHAVES_CONFIG == keywords de gera_provas" begin
@@ -91,7 +91,7 @@ end
 
     # e cada chave realmente atravessa o %%CONFIG%% até a função
     mktempdir() do d
-        p = joinpath(d, "cfg.jtx")
+        p = joinpath(d, "cfg.jlx")
         write(p, """
         %%CONFIG%%
         titulo = "T"

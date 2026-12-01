@@ -32,7 +32,7 @@ async function replJulia() {
     await vscode.commands.executeCommand('language-julia.startREPL');
   } catch (e) {
     vscode.window.showErrorMessage(
-      'JTX: não consegui iniciar o REPL do Julia. A extensão julialang.language-julia está instalada?'
+      'JLX: não consegui iniciar o REPL do Julia. A extensão julialang.language-julia está instalada?'
     );
     return undefined;
   }
@@ -42,23 +42,23 @@ async function replJulia() {
     t = vscode.window.terminals.find((x) => ehJulia(x) || !antes.has(x.name));
     if (t) return t;
   }
-  vscode.window.showErrorMessage('JTX: o REPL do Julia não apareceu a tempo.');
+  vscode.window.showErrorMessage('JLX: o REPL do Julia não apareceu a tempo.');
   return undefined;
 }
 
 async function enviar(chaveDaConfig) {
   const ed = vscode.window.activeTextEditor;
-  if (!ed || ed.document.languageId !== 'jtx') {
-    vscode.window.showWarningMessage('JTX: abra um arquivo .jtx primeiro.');
+  if (!ed || ed.document.languageId !== 'jlx') {
+    vscode.window.showWarningMessage('JLX: abra um arquivo .jlx primeiro.');
     return;
   }
-  const cfg = vscode.workspace.getConfiguration('jtx');
+  const cfg = vscode.workspace.getConfiguration('jlx');
   if (cfg.get('salvarAntes', true) && ed.document.isDirty) {
     await ed.document.save();
   }
   const codigo = expandir(cfg.get(chaveDaConfig, ''), ed.document);
   if (!codigo.trim()) {
-    vscode.window.showWarningMessage(`JTX: a configuração jtx.${chaveDaConfig} está vazia.`);
+    vscode.window.showWarningMessage(`JLX: a configuração jlx.${chaveDaConfig} está vazia.`);
     return;
   }
   const term = await replJulia();
@@ -83,7 +83,7 @@ function abrirPdf() {
     .filter((p) => fs.existsSync(p));
   if (candidatos.length === 0) {
     vscode.window.showInformationMessage(
-      `JTX: nenhum PDF encontrado para "${radical}". Gere as provas primeiro.`
+      `JLX: nenhum PDF encontrado para "${radical}". Gere as provas primeiro.`
     );
     return;
   }
@@ -92,9 +92,9 @@ function abrirPdf() {
 
 function activate(context) {
   context.subscriptions.push(
-    vscode.commands.registerCommand('jtx.gerar', () => enviar('comando')),
-    vscode.commands.registerCommand('jtx.gerarComRespostas', () => enviar('comandoComRespostas')),
-    vscode.commands.registerCommand('jtx.abrirPdf', abrirPdf)
+    vscode.commands.registerCommand('jlx.gerar', () => enviar('comando')),
+    vscode.commands.registerCommand('jlx.gerarComRespostas', () => enviar('comandoComRespostas')),
+    vscode.commands.registerCommand('jlx.abrirPdf', abrirPdf)
   );
 }
 
