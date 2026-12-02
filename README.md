@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.svg" alt="JLX — LaTeX com Julia dentro" width="150">
+</p>
+
 # GeraProvas.jl
 
 Gera provas **personalizadas por aluno** — uma por página do PDF — a partir de um

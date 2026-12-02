@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="192" height="192" role="img" aria-label="JLX — modelo de prova em Julia e LaTeX">
+<circle cx="6.00" cy="6.50" r="2.60" fill="#cb3c33"/>
+<circle cx="14.20" cy="6.50" r="2.60" fill="#389826"/>
+<circle cx="24.20" cy="6.50" r="2.60" fill="#9558b2"/>
+<g stroke="#6e7781" fill="none" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4">
+<g data-letra="J">
+<path d="M 2.60 12.00 H 9.40" stroke-width="2.0"/>
+<path d="M 7.60 11.00 V 24.40 Q 7.60 27.60 5.30 27.60 Q 2.70 27.60 2.70 25.60" stroke-width="2.8"/>
+</g>
+<g data-letra="L">
+<path d="M 10.80 12.00 H 15.40" stroke-width="2.0"/>
+<path d="M 13.10 11.00 V 27.60 H 17.60" stroke-width="2.8"/>
+</g>
+<g data-letra="X">
+<path d="M 21.00 12.00 L 27.40 28.00" stroke-width="2.8"/>
+<path d="M 27.40 12.00 L 21.00 28.00" stroke-width="2.8"/>
+<path d="M 19.00 12.00 H 23.00" stroke-width="2.0"/>
+<path d="M 19.00 28.00 H 23.00" stroke-width="2.0"/>
+<path d="M 25.40 12.00 H 29.40" stroke-width="2.0"/>
+<path d="M 25.40 28.00 H 29.40" stroke-width="2.0"/>
+</g>
+</g>
+</svg>

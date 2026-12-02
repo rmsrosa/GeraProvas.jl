@@ -24,6 +24,18 @@ Como `.jlx` não é `latex`, o LaTeX Workshop não o inspeciona: **acabam os err
 de lint falsos**. O `%%…%%` ainda é comentário LaTeX válido, então o arquivo
 continua legível por qualquer outra ferramenta.
 
+## O ícone
+
+<img src="icon-light.svg" width="64" align="right" alt="ícone JLX">
+
+A extensão dá ao `.jlx` um ícone próprio no explorador: **JLX** com serifa, no
+espírito do logo do TeX, e um ponto do Julia sobre cada letra — as duas metades
+do formato em uma marca só. Há uma versão para temas claros e outra para
+escuros; o VS Code escolhe sozinho.
+
+O ícone da linguagem só aparece quando o tema de ícones de arquivo ativo não tem
+uma regra própria para a extensão, que é o caso de `.jlx` em qualquer tema.
+
 ## Rodar no REPL
 
 Com um `.jlx` aberto:
@@ -102,7 +114,8 @@ vscode-jlx/
 ├── package.json                      manifesto: linguagem, gramáticas, comandos
 ├── language-configuration.json       comentários, pares, dobra dos blocos %%…%%
 ├── extension.js                      os três comandos (JavaScript puro)
-├── icon.svg
+├── icon-light.svg                    ícone do .jlx nos temas claros
+├── icon-dark.svg                     e nos escuros
 └── syntaxes/
     ├── jlx.tmLanguage.json           LaTeX + blocos Julia
     └── jlx-interp.injection.json     <<…>> como Julia, injetado em todo nível
