@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "name": "JTX",
-  "scopeName": "source.jtx",
+  "name": "JLX",
+  "scopeName": "source.jlx",
   "patterns": [
     { "include": "#bloco-julia" },
     { "include": "#bloco-ignorado" },
@@ -13,8 +13,8 @@
       "comment": "%%VARIAVEIS%% / %%CONFIG%% ... %%FIM%% -> Julia puro",
       "begin": "(?i)^[ \\t]*(%%[ \\t]*(?:VARI[AÁ]VEIS|JULIA|CONFIG|CONFIGURACAO|CONFIGURAÇÃO)[ \\t]*%%)[ \\t]*$",
       "end": "(?i)^[ \\t]*(%%[ \\t]*(?:FIM|END)[ \\t]*%%)[ \\t]*$",
-      "beginCaptures": { "1": { "name": "keyword.control.region.begin.jtx" } },
-      "endCaptures":   { "1": { "name": "keyword.control.region.end.jtx" } },
+      "beginCaptures": { "1": { "name": "keyword.control.region.begin.jlx" } },
+      "endCaptures":   { "1": { "name": "keyword.control.region.end.jlx" } },
       "contentName": "meta.embedded.block.julia",
       "patterns": [{ "include": "source.julia" }]
     },
@@ -22,22 +22,22 @@
       "comment": "%%COMANDO%% / %%NOTAS%% ... %%FIM%% -> descartado pelo pacote",
       "begin": "(?i)^[ \\t]*(%%[ \\t]*(?:COMANDOS?|NOTAS|IGNORAR)[ \\t]*%%)[ \\t]*$",
       "end": "(?i)^[ \\t]*(%%[ \\t]*(?:FIM|END)[ \\t]*%%)[ \\t]*$|(?=^[ \\t]*%%[ \\t]*(?:PRE[AÂ]MBULO|PREAMBLE|VARI[AÁ]VEIS|JULIA|CONFIG)[ \\t]*%%)",
-      "beginCaptures": { "1": { "name": "keyword.control.region.begin.jtx" } },
-      "endCaptures":   { "1": { "name": "keyword.control.region.end.jtx" } },
-      "contentName": "comment.block.ignored.jtx",
+      "beginCaptures": { "1": { "name": "keyword.control.region.begin.jlx" } },
+      "endCaptures":   { "1": { "name": "keyword.control.region.end.jlx" } },
+      "contentName": "comment.block.ignored.jlx",
       "patterns": [{ "include": "#interpolacao" }]
     },
     "marcador-solto": {
       "comment": "%%PREAMBULO%% e %%FIM%% (o conteúdo do preâmbulo é LaTeX normal)",
       "match": "(?i)^[ \\t]*(%%[ \\t]*(?:PRE[AÂ]MBULO|PREAMBLE|FIM|END)[ \\t]*%%)[ \\t]*$",
-      "captures": { "1": { "name": "keyword.control.region.jtx" } }
+      "captures": { "1": { "name": "keyword.control.region.jlx" } }
     },
     "interpolacao": {
       "comment": "<<expressão Julia>> dentro do corpo LaTeX",
       "begin": "<<",
       "end": ">>",
-      "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.jtx" } },
-      "endCaptures":   { "0": { "name": "punctuation.section.embedded.end.jtx" } },
+      "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.jlx" } },
+      "endCaptures":   { "0": { "name": "punctuation.section.embedded.end.jlx" } },
       "name": "meta.embedded.inline.julia",
       "patterns": [{ "include": "source.julia" }]
     }

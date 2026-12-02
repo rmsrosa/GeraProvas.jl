@@ -20,7 +20,7 @@ Quanto é \$<<a>> + <<b>>\$?
 \\resposta{\$<<a + b>>\$}
 """
 
-escreve_modelo(d, nome = "p.jtx") = (p = joinpath(d, nome); write(p, MODELO_TESTE); p)
+escreve_modelo(d, nome = "p.jlx") = (p = joinpath(d, nome); write(p, MODELO_TESTE); p)
 
 @testset "gera_provas — ponta a ponta" begin
     mktempdir() do d
@@ -131,24 +131,24 @@ end
 
 @testset "erros do modelo apontam o aluno" begin
     mktempdir() do d
-        p = joinpath(d, "ruim.jtx")
+        p = joinpath(d, "ruim.jlx")
         write(p, "%%VARIAVEIS%%\nx = 1\n%%FIM%%\n<<y + 1>>\n")
         err = try gera_provas(p; num_extras = 1); nothing catch e; e end
         @test err isa GeraProvas.ErroModelo
         @test occursin("<<y + 1>>", err.msg)
 
-        p2 = joinpath(d, "ruim2.jtx")
+        p2 = joinpath(d, "ruim2.jlx")
         write(p2, "%%VARIAVEIS%%\nerror(\"boom\")\n%%FIM%%\ncorpo\n")
         err2 = try gera_provas(p2; alunos = ["Zé"]); nothing catch e; e end
         @test err2 isa GeraProvas.ErroModelo
         @test occursin("Zé", err2.msg) && occursin("%%VARIAVEIS%%", err2.msg)
 
         # sem alunos nem extras
-        p3 = escreve_modelo(d, "vazio.jtx")
+        p3 = escreve_modelo(d, "vazio.jlx")
         @test_throws GeraProvas.ErroModelo gera_provas(p3; num_extras = 0)
 
         # corpo vazio (esqueceu o %%FIM%%)
-        p4 = joinpath(d, "semfim.jtx")
+        p4 = joinpath(d, "semfim.jlx")
         write(p4, "%%VARIAVEIS%%\na = 1\n")
         @test_throws GeraProvas.ErroModelo gera_provas(p4; num_extras = 1)
     end
@@ -156,7 +156,7 @@ end
 
 @testset "nomes com caracteres especiais do LaTeX" begin
     mktempdir() do d
-        p = joinpath(d, "n.jtx")
+        p = joinpath(d, "n.jlx")
         write(p, "%%VARIAVEIS%%\nx = 1\n%%FIM%%\nNome: <<nome>> / Cru: <<nome_bruto>>\n")
 
         r = gera_provas(p; alunos = [Aluno("Érica Gonçalves & Sá", "a_1")], compilar = false)
@@ -181,7 +181,7 @@ end
     @test linha("") == "\\underline{\\hspace{8cm}}"
     @test linha("", "3cm") == "\\underline{\\hspace{3cm}}"
     mktempdir() do d
-        p = joinpath(d, "l.jtx")
+        p = joinpath(d, "l.jlx")
         write(p, "%%VARIAVEIS%%\nx = 1\n%%FIM%%\nNome: <<linha(nome, \"9cm\")>>\n")
         tex = read(gera_provas(p; alunos = [Aluno("Ana"), Aluno("")], compilar = false).saida, String)
         @test occursin("Nome: Ana", tex)
@@ -191,7 +191,7 @@ end
 
 @testset "comentário % GABARITO não vaza para o corpo" begin
     mktempdir() do d
-        p = joinpath(d, "c.jtx")
+        p = joinpath(d, "c.jlx")
         write(p, "%%VARIAVEIS%%\npush!(gabarito, \"Q1\" => \"linha1\\nlinha2\")\n%%FIM%%\ncorpo\n")
         tex = read(gera_provas(p; num_extras = 1, compilar = false).saida, String)
         # a resposta multilinha foi achatada: o comentário ocupa UMA linha
@@ -203,7 +203,7 @@ end
 @testset "lista de alunos relativa ao modelo" begin
     mktempdir() do d
         sub = joinpath(d, "provas"); mkpath(sub)
-        p = joinpath(sub, "p.jtx")
+        p = joinpath(sub, "p.jlx")
         write(p, """
         %%CONFIG%%
         alunos = "alunos.csv"
@@ -223,7 +223,7 @@ end
 
         # e de dentro da própria pasta também, claro
         cd(sub) do
-            @test length(gera_provas("p.jtx").alunos) == 2
+            @test length(gera_provas("p.jlx").alunos) == 2
         end
 
         # o diretório atual tem prioridade quando o arquivo existe nos dois

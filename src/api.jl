@@ -6,7 +6,7 @@
 # gabarito vazaria para o corpo da prova.
 _uma_linha(s::AbstractString) = replace(s, r"\s*\R\s*" => " ")
 
-# "ED_20262_prova2_modelo.jtx" -> "ED_20262_prova2"
+# "ED_20262_prova2_modelo.jlx" -> "ED_20262_prova2"
 function _radical(modelo_path::AbstractString)
     stem = first(splitext(basename(modelo_path)))
     return String(replace(stem, r"[\s_-]*modelo$"i => ""))
@@ -39,7 +39,7 @@ _um_aluno(x) = error("Não sei transformar $(repr(x)) em um Aluno.")
 """
     gera_provas(modelo_path; kwargs...)
 
-Gera, a partir de um modelo `.jtx` (ou `.tex`), um `.tex` com uma prova
+Gera, a partir de um modelo `.jlx` (ou `.tex`), um `.tex` com uma prova
 PERSONALIZADA por aluno — uma por página — mais o arquivo de gabarito, e
 opcionalmente compila os dois.
 
@@ -89,14 +89,14 @@ Uma `NamedTuple` com `(; saida, saida_gabarito, pdf, pdf_gabarito, alunos, gabar
 using GeraProvas
 
 # a via do aluno, com tudo configurado no proprio modelo (bloco %%CONFIG%%)
-gera_provas("ED_20262_prova2.jtx")          # -> ED_20262_prova2_questoes.tex
+gera_provas("ED_20262_prova2.jlx")          # -> ED_20262_prova2_questoes.tex
 
 # a mesma prova com as resolucoes, em um arquivo a parte
-gera_provas("ED_20262_prova2.jtx"; respostas = true)
+gera_provas("ED_20262_prova2.jlx"; respostas = true)
                                             # -> ED_20262_prova2_respostas.tex
 
 # ou explicitamente
-gera_provas("ED_20262_prova2.jtx";
+gera_provas("ED_20262_prova2.jlx";
             alunos = "alunos.csv", num_extras = 10,
             titulo = "Prova no. 2 ED")
 ```

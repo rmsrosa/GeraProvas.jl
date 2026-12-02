@@ -1,5 +1,5 @@
-# Saídas geradas a partir dos modelos .jtx deste diretório.
-# Os modelos (.jtx) e a lista de alunos (.csv) continuam versionados.
+# Saídas geradas a partir dos modelos .jlx deste diretório.
+# Os modelos (.jlx) e a lista de alunos (.csv) continuam versionados.
 *_questoes.tex
 *_respostas.tex
 *_gabarito.tex

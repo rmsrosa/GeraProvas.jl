@@ -1,10 +1,10 @@
 {
-  // Com a extensão vscode-jtx instalada, nada disto é necessário.
-  // Sem ela, isto dá realce de LaTeX ao .jtx e tira o arquivo da mira do linter.
-  // "files.associations": { "*.jtx": "latex" },
+  // Com a extensão vscode-jlx instalada, nada disto é necessário.
+  // Sem ela, isto dá realce de LaTeX ao .jlx e tira o arquivo da mira do linter.
+  // "files.associations": { "*.jlx": "latex" },
 
   "julia.environmentPath": "${workspaceFolder}",
-  "[jtx]": {
+  "[jlx]": {
     "editor.tabSize": 2,
     "editor.wordWrap": "on"
   }

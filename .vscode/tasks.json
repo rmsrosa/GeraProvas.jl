@@ -3,7 +3,7 @@
   "tasks": [
     {
       "label": "GeraProvas: gerar (processo novo)",
-      "detail": "Alternativa à extensão vscode-jtx. Abre um Julia novo a cada execução.",
+      "detail": "Alternativa à extensão vscode-jlx. Abre um Julia novo a cada execução.",
       "type": "shell",
       "command": "julia",
       "args": [

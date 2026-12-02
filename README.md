@@ -6,7 +6,7 @@ perguntas com números diferentes**, e o gabarito de todas as versões sai junto
 
 ```julia
 using GeraProvas
-gera_provas("ED_20262_prova2.jtx")
+gera_provas("ED_20262_prova2.jlx")
 ```
 
 ```
@@ -82,9 +82,9 @@ cp(joinpath(pkgdir(GeraProvas), "exemplos"), joinpath(homedir(), "provas", "exem
 
 ---
 
-## O arquivo de modelo (`.jtx`)
+## O arquivo de modelo (`.jlx`)
 
-Um `.jtx` é LaTeX comum com blocos delimitados por marcadores que também são
+Um `.jlx` é LaTeX comum com blocos delimitados por marcadores que também são
 comentários LaTeX válidos — por isso o arquivo continua "parecendo" LaTeX:
 
 | Marcador | Conteúdo |
@@ -218,8 +218,8 @@ que sai é a **via do aluno**, que é a que vai para a impressora. Passe
 não atropela a primeira:
 
 ```julia
-gera_provas("prova2.jtx")                      # -> prova2_questoes.tex   (aluno)
-gera_provas("prova2.jtx"; respostas = true)    # -> prova2_respostas.tex  (professor)
+gera_provas("prova2.jlx")                      # -> prova2_questoes.tex   (aluno)
+gera_provas("prova2.jlx"; respostas = true)    # -> prova2_respostas.tex  (professor)
 ```
 
 O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
@@ -248,7 +248,7 @@ Devolve uma `NamedTuple` com `saida`, `saida_gabarito`, `pdf`, `pdf_gabarito`,
 `alunos` e `gabaritos` — útil para conferir no REPL:
 
 ```julia
-r = gera_provas("prova2.jtx"; compilar = false)
+r = gera_provas("prova2.jlx"; compilar = false)
 r.gabaritos[1]       # (Aluno("Ana Souza", "2023001"), 1001, ["Q1" => ..., ...])
 ```
 
@@ -262,29 +262,29 @@ são ignorados.
 
 ## VS Code
 
-A pasta [`vscode-jtx/`](vscode-jtx/) traz uma extensão que dá ao `.jtx`:
+A pasta [`vscode-jlx/`](vscode-jlx/) traz uma extensão que dá ao `.jlx`:
 
 - **realce correto**: LaTeX no corpo, Julia dentro de `%%VARIAVEIS%%`/`%%CONFIG%%`
   e dentro de cada `<<...>>` — inclusive no meio de `\textbf{}` e `\[...\]`;
-- **sem lint de LaTeX falso-positivo**, porque `.jtx` é uma linguagem própria e o
+- **sem lint de LaTeX falso-positivo**, porque `.jlx` é uma linguagem própria e o
   LaTeX Workshop não a inspeciona;
 - **`Ctrl+Alt+Enter`** (⌘⌥⏎ no Mac) envia `gera_provas("este arquivo")` direto
   para o REPL do Julia já aberto.
 
-Instruções de instalação em [`vscode-jtx/README.md`](vscode-jtx/README.md).
+Instruções de instalação em [`vscode-jlx/README.md`](vscode-jlx/README.md).
 
 ---
 
 ## Exemplos
 
-- [`exemplos/prova_exemplo.jtx`](exemplos/prova_exemplo.jtx) — mínimo, comentado.
-- [`exemplos/ED_20262_prova2.jtx`](exemplos/ED_20262_prova2.jtx) — prova real de
+- [`exemplos/prova_exemplo.jlx`](exemplos/prova_exemplo.jlx) — mínimo, comentado.
+- [`exemplos/ED_20262_prova2.jlx`](exemplos/ED_20262_prova2.jlx) — prova real de
   Equações Diferenciais, com quatro questões.
 
 ```julia
 cd("exemplos")
 using GeraProvas
-gera_provas("prova_exemplo.jtx")
+gera_provas("prova_exemplo.jlx")
 ```
 
 ## Licença

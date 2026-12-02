@@ -1,7 +1,7 @@
 {
-  "name": "jtx-geraprovas",
-  "displayName": "JTX — Julia + LaTeX (GeraProvas)",
-  "description": "Realce de sintaxe para modelos .jtx (LaTeX com blocos Julia) e geração das provas direto no REPL do Julia.",
+  "name": "jlx-geraprovas",
+  "displayName": "JLX — Julia + LaTeX (GeraProvas)",
+  "description": "Realce de sintaxe para modelos .jlx (LaTeX com blocos Julia) e geração das provas direto no REPL do Julia.",
   "version": "0.0.1",
   "publisher": "local",
   "license": "MIT",
@@ -13,84 +13,84 @@
   "contributes": {
     "languages": [
       {
-        "id": "jtx",
-        "aliases": ["JTX", "Julia LaTeX"],
-        "extensions": [".jtx"],
+        "id": "jlx",
+        "aliases": ["JLX", "Julia LaTeX"],
+        "extensions": [".jlx"],
         "configuration": "./language-configuration.json",
         "icon": { "light": "./icon.svg", "dark": "./icon.svg" }
       }
     ],
     "grammars": [
       {
-        "language": "jtx",
-        "scopeName": "source.jtx",
-        "path": "./syntaxes/jtx.tmLanguage.json",
+        "language": "jlx",
+        "scopeName": "source.jlx",
+        "path": "./syntaxes/jlx.tmLanguage.json",
         "embeddedLanguages": {
           "meta.embedded.block.julia": "julia",
           "meta.embedded.inline.julia": "julia"
         }
       },
       {
-        "scopeName": "source.jtx.interpolacao",
-        "path": "./syntaxes/jtx-interp.injection.json",
-        "injectTo": ["source.jtx"],
+        "scopeName": "source.jlx.interpolacao",
+        "path": "./syntaxes/jlx-interp.injection.json",
+        "injectTo": ["source.jlx"],
         "embeddedLanguages": { "meta.embedded.inline.julia": "julia" }
       }
     ],
     "commands": [
       {
-        "command": "jtx.gerar",
+        "command": "jlx.gerar",
         "title": "GeraProvas: gerar provas deste modelo",
         "category": "GeraProvas",
         "icon": "$(run)"
       },
       {
-        "command": "jtx.gerarComRespostas",
+        "command": "jlx.gerarComRespostas",
         "title": "GeraProvas: gerar a via com as respostas",
         "category": "GeraProvas"
       },
       {
-        "command": "jtx.abrirPdf",
+        "command": "jlx.abrirPdf",
         "title": "GeraProvas: abrir o PDF gerado",
         "category": "GeraProvas"
       }
     ],
     "menus": {
       "editor/title/run": [
-        { "command": "jtx.gerar", "when": "resourceLangId == jtx", "group": "navigation@1" }
+        { "command": "jlx.gerar", "when": "resourceLangId == jlx", "group": "navigation@1" }
       ],
       "editor/context": [
-        { "command": "jtx.gerar", "when": "resourceLangId == jtx", "group": "z_jtx@1" },
-        { "command": "jtx.gerarComRespostas", "when": "resourceLangId == jtx", "group": "z_jtx@2" }
+        { "command": "jlx.gerar", "when": "resourceLangId == jlx", "group": "z_jlx@1" },
+        { "command": "jlx.gerarComRespostas", "when": "resourceLangId == jlx", "group": "z_jlx@2" }
       ],
       "commandPalette": [
-        { "command": "jtx.gerar", "when": "resourceLangId == jtx" },
-        { "command": "jtx.gerarComRespostas", "when": "resourceLangId == jtx" },
-        { "command": "jtx.abrirPdf", "when": "resourceLangId == jtx" }
+        { "command": "jlx.gerar", "when": "resourceLangId == jlx" },
+        { "command": "jlx.gerarComRespostas", "when": "resourceLangId == jlx" },
+        { "command": "jlx.abrirPdf", "when": "resourceLangId == jlx" }
       ]
     },
     "keybindings": [
       {
-        "command": "jtx.gerar",
+        "command": "jlx.gerar",
         "key": "ctrl+alt+enter",
         "mac": "cmd+alt+enter",
-        "when": "editorTextFocus && resourceLangId == jtx"
+        "when": "editorTextFocus && resourceLangId == jlx"
       }
     ],
     "configuration": {
-      "title": "JTX / GeraProvas",
+      "title": "JLX / GeraProvas",
       "properties": {
-        "jtx.comando": {
+        "jlx.comando": {
           "type": "string",
           "default": "using GeraProvas; gera_provas(raw\"${file}\")",
-          "markdownDescription": "Código Julia enviado ao REPL por `GeraProvas: gerar provas deste modelo`, que produz a via do aluno. `${file}` vira o caminho absoluto do arquivo `.jtx`; `${fileDirname}` e `${workspaceFolder}` também funcionam."
+          "markdownDescription": "Código Julia enviado ao REPL por `GeraProvas: gerar provas deste modelo`, que produz a via do aluno. `${file}` vira o caminho absoluto do arquivo `.jlx`; `${fileDirname}` e `${workspaceFolder}` também funcionam."
         },
-        "jtx.comandoComRespostas": {
+        "jlx.comandoComRespostas": {
           "type": "string",
           "default": "using GeraProvas; gera_provas(raw\"${file}\"; respostas = true)",
           "markdownDescription": "Código Julia enviado ao REPL por `GeraProvas: gerar a via com as respostas`."
         },
-        "jtx.salvarAntes": {
+        "jlx.salvarAntes": {
           "type": "boolean",
           "default": true,
           "description": "Salvar o arquivo antes de enviar o comando ao REPL."
