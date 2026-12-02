@@ -34,7 +34,7 @@ total = preco * qtd
 
 # t"..." resolve sinal, coeficiente 1 e coeficiente 0 sozinho.
 c, d = rand((-1,1)) * rand(1:5), rand((-1,1)) * rand(1:5)
-eq = t"$c x + $d"
+eq = t"<<c>> x + <<d>>"
 
 push!(gabarito, "Q1" => soma)
 push!(gabarito, "Q2" => mc.letra)

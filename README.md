@@ -190,8 +190,27 @@ apresentação: `+ -3x`, `1x^2`, `0x`, `2.5`. O macro `t"..."` resolve tudo isso
 
 ```julia
 a, b = 2, -4
-t"$(2a) x + $(a*b) x^2 - $b y"     # "4 x - 8 x^2 + 4 y"
+t"<<2a>> x + <<a*b>> x^2 - <<b>> y"     # "4 x - 8 x^2 + 4 y"
 ```
+
+A interpolação é `<<...>>`, a mesma do corpo do `.jlx`. Todo o resto é **LaTeX
+cru**, então um `t"..."` mistura texto e matemática à vontade:
+
+```julia
+t"Seja $y' = \lambda y + <<b>> y^2$, com $a = <<a>>$."
+# "Seja $y' = \lambda y - 4 y^2$, com $a = 2$."
+```
+
+Duas consequências de `t"..."` ser um literal não-padrão do Julia — ou seja, já
+ser *raw*:
+
+- **barras invertidas são literais**: escreva `\lambda`, nunca `\\lambda` (duas
+  barras são a quebra de linha do LaTeX) e nunca `raw"..."`. A única sequência
+  escapada é `\"`;
+- **`$` passa direto** e abre/fecha modo matemático. Para um cifrão impresso,
+  `\$`, como em LaTeX: `t"R\$~<<preco>>"`.
+
+### O que ele ajeita sozinho
 
 | Situação | Vira |
 |---|---|
@@ -203,19 +222,37 @@ t"$(2a) x + $(a*b) x^2 - $b y"     # "4 x - 8 x^2 + 4 y"
 | decimal | vírgula protegida (`2{,}5`) |
 | racional | `\frac{3}{4}` |
 
+### Quando vale como termo, e quando é só um valor
+
+Essa aritmética só entra onde um **termo de soma** pode começar: no início, logo
+depois de um `+`/`-`, ou logo depois de algo que reinicia a conta (`=`, `(`,
+`,`, `$`, ...). Depois de uma palavra, a interpolação é apenas um valor:
+
+```julia
+n = 0
+t"1 + <<n>> x"            # "1"              — termo: o zero leva o `x` junto
+t"Temos <<n>> provas"     # "Temos 0 provas"  — valor: nada some, nada ganha sinal
+```
+
+É o que deixa prosa e fórmula conviverem na mesma string sem conector inventado.
+
+### Chaves
+
 Interpolações **dentro de chaves** são "inline": entram cruas, sem lógica de
 sinal — é o que você quer em expoentes e índices.
 
 ```julia
 n, a, m = 3, 2, 2
-t"$n x^{$(n-1)} + $a y^{$(m+1)}"   # "3 x^{2} + 2 y^{3}"
+t"<<n>> x^{<<n-1>>} + <<a>> y^{<<m+1>>}"   # "3 x^{2} + 2 y^{3}"
 ```
+
+### Delimitadores e fatores
 
 Delimitadores reiniciam a contagem de termos, então parênteses e `=` funcionam:
 
 ```julia
 a, b = -5, 1
-t"( \lambda + $a x )( x^2 + $(2b) x - \lambda )"
+t"( \lambda + <<a>> x )( x^2 + <<2b>> x - \lambda )"
 # "( \lambda - 5 x )( x^2 + 2 x - \lambda )"
 ```
 
@@ -224,7 +261,7 @@ coeficiente zero ele some inteiro:
 
 ```julia
 a = 0
-t"1 + $a x y^m \frac{\mathrm{d} y}{\mathrm{d} x}"   # "1"
+t"1 + <<a>> x y^m \frac{\mathrm{d} y}{\mathrm{d} x}"   # "1"
 ```
 
 ---
