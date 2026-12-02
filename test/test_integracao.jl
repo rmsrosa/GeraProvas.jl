@@ -242,3 +242,105 @@ end
         @test occursin(sub, err.msg)
     end
 end
+
+@testset "execução na ordem do documento" begin
+    mktempdir() do d
+        # o mesmo nome reusado em duas questões: cada <<a>> vê o valor vigente
+        p = joinpath(d, "reuso.jlx")
+        write(p, """
+        %%VARIAVEIS%%
+        a = 1
+        %%FIM%%
+        Questão 1: <<a>>
+        %%VARIAVEIS%%
+        a = 2
+        %%FIM%%
+        Questão 2: <<a>>
+        """)
+        tex = read(gera_provas(p; num_extras = 1, compilar = false).saida, String)
+        @test occursin("Questão 1: 1", tex)
+        @test occursin("Questão 2: 2", tex)
+        @test !occursin("Questão 1: 2", tex)
+
+        # referência para frente passa a falhar — é o comportamento desejado
+        pf = joinpath(d, "frente.jlx")
+        write(pf, """
+        Questão 1: <<b>>
+        %%VARIAVEIS%%
+        b = 7
+        %%FIM%%
+        """)
+        err = try gera_provas(pf; num_extras = 1, compilar = false); nothing catch e; e end
+        @test err isa GeraProvas.ErroModelo
+        @test occursin("<<b>>", err.msg)
+        @test occursin("b", err.msg)
+
+        # um bloco pode usar o que o anterior definiu
+        pc = joinpath(d, "acumula.jlx")
+        write(pc, """
+        %%VARIAVEIS%%
+        x = 10
+        %%FIM%%
+        A: <<x>>
+        %%VARIAVEIS%%
+        y = x + 5
+        %%FIM%%
+        B: <<y>>
+        """)
+        tex2 = read(gera_provas(pc; num_extras = 1, compilar = false).saida, String)
+        @test occursin("A: 10", tex2)
+        @test occursin("B: 15", tex2)
+    end
+end
+
+@testset "gabarito acumula blocos distintos" begin
+    mktempdir() do d
+        p = joinpath(d, "gab.jlx")
+        write(p, """
+        %%VARIAVEIS%%
+        push!(gabarito, "Q1" => "primeira")
+        %%FIM%%
+        Q1 aqui
+        %%VARIAVEIS%%
+        push!(gabarito, "Q2" => "segunda")
+        %%FIM%%
+        Q2 aqui
+        """)
+        r = gera_provas(p; num_extras = 1, compilar = false)
+        (_, _, gab) = r.gabaritos[1]
+        @test gab == Pair{String,Any}["Q1" => "primeira", "Q2" => "segunda"]
+        # e o gabarito sai no .tex com as duas entradas
+        gabtex = read(r.saida_gabarito, String)
+        @test occursin("Q1 = primeira", gabtex) && occursin("Q2 = segunda", gabtex)
+    end
+end
+
+@testset "bloco único continua equivalente" begin
+    mktempdir() do d
+        # mesmo conteúdo, um com tudo num bloco só e outro partido em dois:
+        # com as definições ACIMA dos usos, o resultado tem de ser o mesmo
+        junto = joinpath(d, "junto.jlx")
+        write(junto, """
+        %%VARIAVEIS%%
+        a = 3
+        b = 4
+        %%FIM%%
+        A: <<a>>
+        B: <<b>>
+        """)
+        partido = joinpath(d, "partido.jlx")
+        write(partido, """
+        %%VARIAVEIS%%
+        a = 3
+        %%FIM%%
+        A: <<a>>
+        %%VARIAVEIS%%
+        b = 4
+        %%FIM%%
+        B: <<b>>
+        """)
+        corpo(f) = split(read(f, String), "\\begin{document}")[2]
+        @test corpo(gera_provas(junto; num_extras = 1, compilar = false).saida) ==
+              corpo(gera_provas(partido; num_extras = 1, compilar = false).saida)
+    end
+end

@@ -150,11 +150,14 @@ function _gera_provas(modelo::ModeloProva;
     modo_seed === :sequencial && Random.seed!(seed)
 
     for (i, aluno) in enumerate(lista)
-        m = _preparar_modulo(aluno, i, modelo.variaveis;
-                             versao_base = versao_base, seed = seed,
-                             modo_seed = modo_seed, escapar_nomes = escapar_nomes)
+        m = _novo_modulo(aluno, i;
+                         versao_base = versao_base, seed = seed,
+                         modo_seed = modo_seed, escapar_nomes = escapar_nomes)
         ctx = anonimo(aluno) ? "prova extra #$i" : "prova de $(aluno.nome)"
-        corpo_i = _substituir(modelo.corpo, m, ctx)
+        # Na ordem do documento: cada bloco %%VARIAVEIS%% roda logo antes do
+        # trecho de corpo que vem depois dele. `gabarito`, `versao` e os helpers
+        # são injetados uma vez só e valem para todos os segmentos.
+        corpo_i = _render_segmentos(m, modelo.segmentos, ctx)
         gab = Core.eval(m, :gabarito)::Vector{Pair{String,Any}}
         ver = Core.eval(m, :versao)::Int
         push!(gabaritos, (aluno, ver, gab))

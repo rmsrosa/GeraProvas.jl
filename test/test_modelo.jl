@@ -114,3 +114,61 @@ end
         @test basename(r.saida) == "cfg_respostas.tex"
     end
 end
+
+@testset "segmentos preservam a ordem do documento" begin
+    m = ler_modelo_texto("""
+    %%CONFIG%%
+    titulo = "T"
+    %%FIM%%
+    %%VARIAVEIS%%
+    a = 1
+    %%FIM%%
+    Questão 1: <<a>>
+    %%VARIAVEIS%%
+    a = 2
+    %%FIM%%
+    Questão 2: <<a>>
+    """)
+    @test [t for (t, _) in m.segmentos] == [:variaveis, :corpo, :variaveis, :corpo]
+    @test m.segmentos[1][2] == "a = 1"
+    @test strip(m.segmentos[2][2]) == "Questão 1: <<a>>"
+    @test m.segmentos[3][2] == "a = 2"
+    @test strip(m.segmentos[4][2]) == "Questão 2: <<a>>"
+
+    # %%CONFIG%%, %%PREAMBULO%% e %%COMANDO%% não entram na execução
+    m2 = ler_modelo_texto("""
+    %%COMANDO%%
+    anotação
+    %%PREAMBULO%%
+    \\usepackage{amsmath}
+    %%FIM%%
+    corpo
+    """)
+    @test [t for (t, _) in m2.segmentos] == [:corpo]
+    @test !occursin("amsmath", m2.segmentos[1][2])
+    @test !occursin("anotação", m2.segmentos[1][2])
+
+    # modelo só de corpo: um único segmento
+    @test [t for (t, _) in ler_modelo_texto("só corpo").segmentos] == [:corpo]
+    # modelo sem corpo nenhum: nenhum segmento de corpo
+    @test isempty([t for (t, _) in ler_modelo_texto("%%VARIAVEIS%%\na = 1\n%%FIM%%").segmentos
+                   if t === :corpo])
+end
+
+@testset "o corpo se reconstrói a partir dos segmentos" begin
+    # Invariante que sustenta a compatibilidade: cada linha de corpo cai em
+    # exatamente um segmento, então juntar os pedaços com "\n" devolve o campo
+    # `corpo` inteiro. Um bloco de preâmbulo no meio parte a sequência em dois,
+    # e é justamente esse o caso que não pode perder a quebra de linha.
+    for texto in (
+        "a\nb\nc",
+        "%%VARIAVEIS%%\nx = 1\n%%FIM%%\ncorpo",
+        "antes\n%%PREAMBULO%%\n\\usepackage{xcolor}\n%%FIM%%\ndepois",
+        "um\n%%VARIAVEIS%%\nx = 1\n%%FIM%%\ndois\n%%CONFIG%%\nseed = 1\n%%FIM%%\ntrês",
+        "\n\n%%VARIAVEIS%%\nx = 1\n%%FIM%%\n\ncorpo\n",
+    )
+        m = ler_modelo_texto(texto)
+        @test join([c for (t, c) in m.segmentos if t === :corpo], "\n") == m.corpo
+        @test join([c for (t, c) in m.segmentos if t === :variaveis], "\n") == m.variaveis
+    end
+end

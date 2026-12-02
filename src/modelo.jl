@@ -72,6 +72,13 @@ struct ModeloProva
     variaveis::String
     corpo::String
     config::Dict{Symbol,Any}
+    # O modelo é executado NA ORDEM DO DOCUMENTO, e `segmentos` é essa ordem:
+    # uma sequência de `(:variaveis, código)` e `(:corpo, texto)` como aparecem
+    # no arquivo. É o que permite reusar um nome de variável entre questões —
+    # cada `<<...>>` enxerga o valor vigente naquele ponto. Os campos
+    # `variaveis` e `corpo` seguem sendo as concatenações de tudo, úteis para
+    # inspeção (e para a checagem de corpo vazio).
+    segmentos::Vector{Tuple{Symbol,String}}
 end
 
 """
@@ -86,8 +93,10 @@ Separa o modelo em blocos delimitados por marcadores que são comentários LaTeX
     %%COMANDO%%     ...anotações, descartadas...    %%FIM%%
     (todo o resto é o corpo da prova, repetido para cada aluno)
 
-Pode haver vários blocos de cada tipo; eles são concatenados na ordem em que
-aparecem. Um marcador desconhecido é um erro (pega erro de digitação).
+Pode haver vários blocos de cada tipo. O modelo é executado NA ORDEM DO
+DOCUMENTO — ver o campo `segmentos` —, de modo que cada bloco `%%VARIAVEIS%%`
+vale para o trecho de corpo que vem depois dele. Um marcador desconhecido é um
+erro (pega erro de digitação).
 """
 ler_modelo(caminho::AbstractString) =
     ler_modelo_texto(read(caminho, String); caminho = String(caminho))
@@ -97,6 +106,21 @@ function ler_modelo_texto(texto::AbstractString; caminho::AbstractString = "(tex
     estado = :corpo
     blocos = Dict(:preambulo => String[], :variaveis => String[],
                   :config => String[], :corpo => String[], :ignorar => String[])
+
+    # Segmentos na ordem do documento. Só `:variaveis` e `:corpo` entram aqui;
+    # preâmbulo, config e blocos ignorados não fazem parte da execução.
+    segmentos = Tuple{Symbol,String}[]
+    atual = String[]
+    atual_tipo = :corpo
+    # Um bloco de preâmbulo/config no meio parte uma sequência de corpo em dois
+    # segmentos. Como cada linha cai em exatamente um segmento e a ordem é
+    # preservada, juntar os pedaços de corpo de volta com "\n" reproduz o campo
+    # `corpo` inteiro — é o que mantém a saída idêntica à de antes.
+    fecha_segmento() = begin
+        isempty(atual) || push!(segmentos, (atual_tipo, join(atual, "\n")))
+        empty!(atual)
+    end
+
     for (nlinha, linha) in enumerate(split(texto, "\n"; keepempty = true))
         s = strip(linha)
         if startswith(s, "%%") && endswith(s, "%%") && length(s) > 4
@@ -105,17 +129,26 @@ function ler_modelo_texto(texto::AbstractString; caminho::AbstractString = "(tex
             novo === nothing && error(
                 "$(caminho):$(nlinha): marcador desconhecido «$s». " *
                 "Válidos: " * join(sort(collect(keys(_MARCADORES))), ", ") * ".")
+            # trocar entre :variaveis e :corpo fecha o segmento corrente
+            if novo != estado && (estado in (:variaveis, :corpo))
+                fecha_segmento()
+            end
             estado = novo
+            novo in (:variaveis, :corpo) && (atual_tipo = novo)
             continue
         end
         push!(blocos[estado], linha)
+        estado in (:variaveis, :corpo) && push!(atual, String(linha))
     end
+    fecha_segmento()
+
     config = _parse_config(join(blocos[:config], "\n"), caminho)
     return ModeloProva(String(caminho),
                        join(blocos[:preambulo], "\n"),
                        join(blocos[:variaveis], "\n"),
                        join(blocos[:corpo], "\n"),
-                       config)
+                       config,
+                       segmentos)
 end
 
 const _parse_modelo = ler_modelo_texto
