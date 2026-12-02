@@ -36,17 +36,17 @@ linha(texto, largura::AbstractString = "8cm") =
     isempty(string(texto)) ? "\\underline{\\hspace{$largura}}" : string(texto)
 
 """
-    _preparar_modulo(aluno, indice, vars_code; versao_base, seed, modo_seed)
+    _novo_modulo(aluno, indice; versao_base, seed, modo_seed, escapar_nomes)
 
-Cria um `Module` isolado para o aluno, injeta o contexto (`nome`, `matricula`,
-`indice`, `versao`, `rng`, `gabarito`) e os helpers do pacote, semeia o RNG e
-executa o código do bloco `%%VARIAVEIS%%`.
+Cria o `Module` isolado do aluno com o contexto e os helpers já injetados, e
+semeia o RNG — mas **não executa nada do modelo**. A execução do código fica a
+cargo de [`_rodar_variaveis`](@ref), chamado na ordem do documento.
 """
-function _preparar_modulo(aluno::Aluno, indice::Integer, vars_code::AbstractString;
-                          versao_base::Integer = 1000,
-                          seed::Integer = 20250101,
-                          modo_seed::Symbol = :por_aluno,
-                          escapar_nomes::Bool = true)
+function _novo_modulo(aluno::Aluno, indice::Integer;
+                      versao_base::Integer = 1000,
+                      seed::Integer = 20250101,
+                      modo_seed::Symbol = :por_aluno,
+                      escapar_nomes::Bool = true)
     versao = versao_base + indice
 
     # Semente: `:por_aluno` deriva uma semente estável de (seed, indice), de modo
@@ -80,17 +80,68 @@ function _preparar_modulo(aluno::Aluno, indice::Integer, vars_code::AbstractStri
         Core.eval(m, :(const $h = $(getfield(GeraProvas, h))))
     end
     Core.eval(m, :(const var"@t_str" = $(var"@t_str")))
+    return m
+end
 
-    if !isempty(strip(vars_code))
-        try
-            Core.eval(m, Meta.parseall("begin\n" * vars_code * "\nend"))
-        catch e
-            quem = anonimo(aluno) ? "prova extra #$indice" : "prova de $(aluno.nome)"
-            throw(ErroModelo("erro no bloco %%VARIAVEIS%% ($quem): " *
-                             sprint(showerror, e)))
+"""
+    _rodar_variaveis(m, codigo, ctx)
+
+Avalia um bloco `%%VARIAVEIS%%` no módulo do aluno. `ctx` descreve de quem é a
+prova, para a mensagem de erro.
+"""
+function _rodar_variaveis(m::Module, codigo::AbstractString, ctx::AbstractString)
+    isempty(strip(codigo)) && return nothing
+    try
+        Core.eval(m, Meta.parseall("begin\n" * codigo * "\nend"))
+    catch e
+        throw(ErroModelo("erro no bloco %%VARIAVEIS%% ($ctx): " *
+                         sprint(showerror, e)))
+    end
+    return nothing
+end
+
+"""
+    _preparar_modulo(aluno, indice, vars_code; kwargs...)
+
+Cria o módulo do aluno e executa `vars_code` de uma vez só. Mantida para quem
+chama direto; a geração das provas usa [`_novo_modulo`](@ref) mais
+[`_render_segmentos`](@ref), que respeitam a ordem do documento.
+"""
+function _preparar_modulo(aluno::Aluno, indice::Integer, vars_code::AbstractString;
+                          kwargs...)
+    m = _novo_modulo(aluno, indice; kwargs...)
+    quem = anonimo(aluno) ? "prova extra #$indice" : "prova de $(aluno.nome)"
+    _rodar_variaveis(m, vars_code, quem)
+    return m
+end
+
+"""
+    _render_segmentos(m, segmentos, ctx) -> String
+
+Percorre os segmentos **na ordem do documento**: cada `(:variaveis, código)` é
+executado no módulo, cada `(:corpo, texto)` tem os seus `<<...>>` substituídos
+logo em seguida. É isso que faz um `<<a>>` enxergar o valor de `a` vigente
+naquele ponto, e não o do último bloco do arquivo.
+
+Os pedaços de corpo são juntados de volta com `"\\n"`, que é como eles foram
+partidos — ver o comentário em `ler_modelo_texto`.
+
+!!! note "Sorteios dentro de `<<...>>`"
+    Como o corpo agora é avaliado intercalado com o código, um `rand` chamado
+    dentro de um `<<...>>` consome o RNG em outro momento do que antes. Deixe
+    os sorteios nos blocos `%%VARIAVEIS%%` e mantenha os `<<...>>` puros. O
+    modo `:por_aluno` continua garantindo que um aluno não afete o outro.
+"""
+function _render_segmentos(m::Module, segmentos, ctx::AbstractString)
+    partes = String[]
+    for (tipo, texto) in segmentos
+        if tipo === :variaveis
+            _rodar_variaveis(m, texto, ctx)
+        else
+            push!(partes, _substituir(texto, m, ctx))
         end
     end
-    return m
+    return join(partes, "\n")
 end
 
 # -----------------------------------------------------------------------------

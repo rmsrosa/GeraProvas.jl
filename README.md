@@ -99,9 +99,38 @@ comentários LaTeX válidos — por isso o arquivo continua "parecendo" LaTeX:
 | `%%COMANDO%%` / `%%NOTAS%%` … `%%FIM%%` | anotações suas, descartadas |
 | qualquer outra coisa | o corpo da prova, repetido por aluno |
 
-Pode haver vários blocos de cada tipo (um `%%VARIAVEIS%%` antes de cada questão,
-por exemplo); eles são concatenados na ordem em que aparecem. Um marcador com
-erro de digitação é **erro**, não silêncio.
+Pode haver vários blocos de cada tipo — um `%%VARIAVEIS%%` antes de cada
+questão, por exemplo. Um marcador com erro de digitação é **erro**, não
+silêncio.
+
+### A ordem do documento vale
+
+O modelo é executado de cima para baixo: cada bloco `%%VARIAVEIS%%` roda antes
+do trecho de prova que vem **depois** dele, e cada `<<...>>` enxerga o valor
+vigente naquele ponto. Isso deixa você reusar nomes curtos entre questões, sem
+inventar `a_q1`, `a_q2`, `a_q3`:
+
+```latex
+%%VARIAVEIS%%
+a = rand(2:9)
+%%FIM%%
+\textbf{Questão 1.} Quanto é $<<a>> + 1$?
+
+%%VARIAVEIS%%
+a = rand(2:9)      % outro `a`, sem conflito com o de cima
+%%FIM%%
+\textbf{Questão 2.} E $<<a>> \times 2$?
+```
+
+Em troca, o corpo só enxerga o que foi definido **acima** dele: usar em uma
+questão uma variável que só é definida num bloco posterior é erro. O
+`gabarito`, o `rng`, a `versao` e os helpers são criados uma vez e valem do
+começo ao fim, então os `push!(gabarito, ...)` de todos os blocos se somam na
+ordem.
+
+> Deixe os sorteios nos blocos `%%VARIAVEIS%%` e mantenha os `<<...>>` puros.
+> Um `rand` chamado dentro de um `<<...>>` também funciona, mas aí a ordem de
+> consumo do sorteio passa a depender da posição no texto.
 
 No corpo, `<<expressão>>` é avaliado no contexto daquele aluno:
 
