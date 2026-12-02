@@ -28,10 +28,19 @@ continua legível por qualquer outra ferramenta.
 
 <img src="icon-light.svg" width="64" align="right" alt="ícone JLX">
 
-A extensão dá ao `.jlx` um ícone próprio no explorador: **JLX** com serifa, no
-espírito do logo do TeX, e um ponto do Julia sobre cada letra — as duas metades
-do formato em uma marca só. Há uma versão para temas claros e outra para
-escuros; o VS Code escolhe sozinho.
+A extensão dá ao `.jlx` um ícone próprio no explorador: **JLX** com a letra do
+meio rebaixada, como o E de TeX, e um ponto do Julia sobre cada letra — as duas
+metades do formato em uma marca só. Há uma versão para temas claros e outra
+para escuros; o VS Code escolhe sozinho.
+
+As letras não são desenho à mão nem imitação: são os glifos da **Computer
+Modern**, a fonte do próprio logo do TeX, extraídos compondo o bloco em LaTeX e
+convertendo o PDF em contornos. A receita completa está num comentário dentro
+de `icon-light.svg`, então a marca é reproduzível.
+
+Uma licença poética: o peso é o **negrito** (`cmbx`) e não a regular (`cmr`) do
+logo original. A 16px, que é o tamanho do explorador, as hastes finas da
+regular simplesmente somem.
 
 O ícone da linguagem só aparece quando o tema de ícones de arquivo ativo não tem
 uma regra própria para a extensão, que é o caso de `.jlx` em qualquer tema.
