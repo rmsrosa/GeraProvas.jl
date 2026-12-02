@@ -17,7 +17,7 @@
         "aliases": ["JLX", "Julia LaTeX"],
         "extensions": [".jlx"],
         "configuration": "./language-configuration.json",
-        "icon": { "light": "./icon.svg", "dark": "./icon.svg" }
+        "icon": { "light": "./icon-light.svg", "dark": "./icon-dark.svg" }
       }
     ],
     "grammars": [
