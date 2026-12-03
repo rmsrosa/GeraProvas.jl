@@ -1,104 +1,130 @@
 @testset "t\"...\" — sinais e coeficientes" begin
     let a = 2, b = -4
-        @test t"$(2 * a) x + $(a * b) x^2 - $b y" == "4 x - 8 x^2 + 4 y"
+        @test t"<<2 * a>> x + <<a * b>> x^2 - <<b>> y" == "4 x - 8 x^2 + 4 y"
     end
     let a = -2, b = 3
-        @test t"$(2 * a) x + $(a * b) x^2 - $b y" == "-4 x - 6 x^2 - 3 y"
+        @test t"<<2 * a>> x + <<a * b>> x^2 - <<b>> y" == "-4 x - 6 x^2 - 3 y"
     end
 
     # coeficiente 1 desaparece (mas o sinal fica)
     let a = 1, c = -1
-        @test t"$a x + $c z" == "x - z"
-        @test t"y - $a x^2" == "y - x^2"
-        @test t"y - $c x^2" == "y + x^2"
+        @test t"<<a>> x + <<c>> z" == "x - z"
+        @test t"y - <<a>> x^2" == "y - x^2"
+        @test t"y - <<c>> x^2" == "y + x^2"
     end
 
     # coeficiente 0 leva o fator embora
     let a = 0, b = 5
-        @test t"$a x + $b y" == "5 y"
-        @test t"$b y + $a x" == "5 y"
+        @test t"<<a>> x + <<b>> y" == "5 y"
+        @test t"<<b>> y + <<a>> x" == "5 y"
     end
     let a = 0, b = 0
-        @test t"$a x + $b y" == "0"           # expressão inteira nula
-        @test t"$a x = $b" == "0 = 0"         # o '=' reinicia a contagem
+        @test t"<<a>> x + <<b>> y" == "0"           # expressão inteira nula
+        @test t"<<a>> x = <<b>>" == "0 = 0"         # o '=' reinicia a contagem
     end
 
     # sem fator, o coeficiente não some
     let a = 0
-        @test t"$a" == "0"
+        @test t"<<a>>" == "0"
     end
 
     # regressão: o "0" de fallback só vale quando NADA foi escrito antes
     let a = 0
-        @test t"1 + $a x" == "1"
-        @test t"\sin x + $a y" == "\\sin x"
+        @test t"1 + <<a>> x" == "1"
+        @test t"\sin x + <<a>> y" == "\\sin x"
     end
 
     # regressão: termo que desaparece não deixa espaço pendurado no fim
     let a = 0, b = 5
-        @test t"$b y + $a x" == "5 y"
-        @test t"$b y - $a x" == "5 y"
+        @test t"<<b>> y + <<a>> x" == "5 y"
+        @test t"<<b>> y - <<a>> x" == "5 y"
     end
 end
 
 @testset "t\"...\" — interpolação inline em {…}" begin
     let n = 3, a = 2, m = 2
-        @test t"$n x^{$(n-1)}" == "3 x^{2}"
-        @test t"$n x^{$(n-1)} + $a y^{$(m + 1)}" == "3 x^{2} + 2 y^{3}"
+        @test t"<<n>> x^{<<n-1>>}" == "3 x^{2}"
+        @test t"<<n>> x^{<<n-1>>} + <<a>> y^{<<m + 1>>}" == "3 x^{2} + 2 y^{3}"
     end
     # expoente negativo entra cru, sem virar conector
     let k = -2
-        @test t"x^{$k}" == "x^{-2}"
+        @test t"x^{<<k>>}" == "x^{-2}"
     end
     # índice e argumento de macro
     let i = 7
-        @test t"a_{$i}" == "a_{7}"
-        @test t"\frac{$i}{2}" == "\\frac{7}{2}"
+        @test t"a_{<<i>>}" == "a_{7}"
+        @test t"\frac{<<i>>}{2}" == "\\frac{7}{2}"
     end
 end
 
 @testset "t\"...\" — delimitadores e reset" begin
     let a = -5, b = 1
-        @test t"( \lambda + $a x )( x^2 + $(2b) x - \lambda )" ==
+        @test t"( \lambda + <<a>> x )( x^2 + <<2b>> x - \lambda )" ==
               "( \\lambda - 5 x )( x^2 + 2 x - \\lambda )"
     end
     let a = 3, c = -7
-        @test t"$a x = $c" == "3 x = -7"
+        @test t"<<a>> x = <<c>>" == "3 x = -7"
     end
     # cada ',' e '[' reinicia: o termo seguinte não ganha '+' solto
     let a = 2, b = -3
-        @test t"($a, $b)" == "(2, -3)"
+        @test t"(<<a>>, <<b>>)" == "(2, -3)"
     end
 end
 
 @testset "t\"...\" — fator composto" begin
     let a = 3
-        @test t"$a x y^m \frac{\mathrm{d} y}{\mathrm{d} x} = 0" ==
+        @test t"<<a>> x y^m \frac{\mathrm{d} y}{\mathrm{d} x} = 0" ==
               "3 x y^m \\frac{\\mathrm{d} y}{\\mathrm{d} x} = 0"
     end
     # com coeficiente 0, TODO o fator composto desaparece
     let a = 0
-        @test t"1 + $a x y^m \frac{\mathrm{d} y}{\mathrm{d} x}" == "1"
+        @test t"1 + <<a>> x y^m \frac{\mathrm{d} y}{\mathrm{d} x}" == "1"
     end
 end
 
 @testset "t\"...\" — números" begin
     let p = 2.5, q = 3.0
-        @test t"$p x + $q y" == "2{,}5 x + 3 y"
+        @test t"<<p>> x + <<q>> y" == "2{,}5 x + 3 y"
     end
     let r = 3//4, s = 4//2
-        @test t"$r x" == "\\frac{3}{4} x"
-        @test t"$s x" == "2 x"
+        @test t"<<r>> x" == "\\frac{3}{4} x"
+        @test t"<<s>> x" == "2 x"
     end
     # não-números passam direto
     let s = "\\alpha"
-        @test t"$s x" == "\\alpha x"
+        @test t"<<s>> x" == "\\alpha x"
     end
 end
 
-@testset "t\"...\" — sem interpolação e dólar literal" begin
+@testset "t\"...\" — sem interpolação" begin
     @test t"x^2 + 1" == "x^2 + 1"
-    @test t"\$" == "\\\$"
+end
+
+@testset "t\"...\" — texto e matemática na mesma string" begin
+    # o '$' passa direto e abre/fecha modo matemático
+    let b = -3, a = 2
+        @test t"Seja $y' = \lambda y + <<b>> y^2$." ==
+              "Seja \$y' = \\lambda y - 3 y^2\$."
+        @test t"com $a = <<a>>$ e $b = <<b>>$" == "com \$a = 2\$ e \$b = -3\$"
+    end
+
+    # o '$' reinicia a contagem: o termo depois dele não ganha conector solto
+    let a = 3, b = 5
+        @test t"$<<a>> x$ e $<<b>> y$" == "\$3 x\$ e \$5 y\$"
+    end
+
+    # cifrão impresso é \$, como em LaTeX
+    let p = 12
+        @test t"R\$~<<p>>" == "R\\\$~12"
+    end
+
+    # t"..." é raw: uma barra só, e \\ continua sendo a quebra de linha do LaTeX
+    @test t"\lambda" == "\\lambda"
+    @test t"a \\ b" == "a \\\\ b"
+    @test t"\frac{1}{2}" == "\\frac{1}{2}"
+
+    # aspas são a única coisa escapada
+    @test t"diz \"oi\"" == "diz \"oi\""
 end
 
 @testset "_extract_factor" begin
@@ -118,11 +144,65 @@ end
 end
 
 @testset "_parse_t" begin
-    segs = GeraProvas._parse_t("a \$x b \$(y + 1) c")
+    segs = GeraProvas._parse_t("a <<x>> b <<y + 1>> c")
     @test [s[1] for s in segs] == [:lit, :interp, :lit, :interp, :lit]
     @test [s[2] for s in segs] == ["a ", "x", " b ", "y + 1", " c"]
     # sempre começa e termina em :lit, mesmo com interpolação nas bordas
-    segs2 = GeraProvas._parse_t("\$a")
+    segs2 = GeraProvas._parse_t("<<a>>")
     @test [s[1] for s in segs2] == [:lit, :interp, :lit]
-    @test_throws ErrorException GeraProvas._parse_t("\$(a + 1")
+    # o '$' é texto comum para o parser
+    @test GeraProvas._parse_t("\$x\$") == [(:lit, "\$x\$")]
+    # espaços em volta da expressão são aparados
+    @test GeraProvas._parse_t("<<  a + 1  >>")[2] == (:interp, "a + 1")
+    @test_throws ErrorException GeraProvas._parse_t("<<a + 1")
+end
+
+@testset "_fim_interp — onde a interpolação termina" begin
+    # parênteses, colchetes e chaves protegem um '>>' interno
+    @test GeraProvas._parse_t("<<f(a, b)>>")[2]   == (:interp, "f(a, b)")
+    @test GeraProvas._parse_t("<<v[2]>>")[2]      == (:interp, "v[2]")
+    @test GeraProvas._parse_t("<<(a >> b)>>")[2]  == (:interp, "(a >> b)")
+    # '>>' dentro de string também não fecha
+    @test GeraProvas._parse_t("<<\"x>>y\">>")[2]  == (:interp, "\"x>>y\"")
+    # um '>' sozinho não fecha
+    @test GeraProvas._parse_t("<<a > b>>")[2]     == (:interp, "a > b")
+end
+
+@testset "t\"...\" — prosa não vira soma" begin
+    # Uma interpolação só é TERMO onde um termo pode começar: no início, depois
+    # de '+'/'-', ou depois de um caractere que reinicia a conta. Depois de uma
+    # palavra ela é apenas um valor.
+    let n = 5
+        @test t"Temos <<n>> provas" == "Temos 5 provas"
+        @test t"R\$~<<n>>" == "R\\\$~5"
+        @test t"versão <<n>>, turma A" == "versão 5, turma A"
+    end
+    # e, sendo só valor, um zero NÃO desaparece
+    let n = 0
+        @test t"Temos <<n>> provas" == "Temos 0 provas"
+        @test t"<<n>> x" == "0"          # aqui é termo: some, como sempre foi
+    end
+    # já depois de conector ou de reinício, continua sendo termo
+    let a = -3
+        @test t"y + <<a>> x" == "y - 3 x"
+        @test t"f(x) = <<a>> x" == "f(x) = -3 x"
+        @test t"($<<a>>$)" == "(\$-3\$)"
+    end
+    # decimais e racionais também se formatam em prosa
+    let p = 2.5, r = 3//4
+        @test t"custa <<p>> reais" == "custa 2{,}5 reais"
+        @test t"vale <<r>> do total" == "vale \\frac{3}{4} do total"
+    end
+end
+
+@testset "_pos_termo" begin
+    @test GeraProvas._pos_termo("", true)          # início do template
+    @test !GeraProvas._pos_termo("", false)
+    @test GeraProvas._pos_termo("x + ", false)     # depois de conector
+    @test GeraProvas._pos_termo("x - ", false)
+    @test GeraProvas._pos_termo("f(x) = ", false)  # depois de reinício
+    @test GeraProvas._pos_termo("Seja \$", false)  # '$' abre matemática
+    @test GeraProvas._pos_termo("(", false)
+    @test !GeraProvas._pos_termo("Temos ", false)  # depois de palavra: só valor
+    @test !GeraProvas._pos_termo("R\\\$~", false)
 end

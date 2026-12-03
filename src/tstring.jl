@@ -14,12 +14,26 @@
 #  macros) são tratadas como `:inline`: entram crus, sem lógica de sinal.
 #
 #      a, b = 2, -4
-#      t"$(2a) x + $(a*b) x^2 - $b y"   ->  "4 x - 8 x^2 + 4 y"
-#      t"$a x^{$(a+1)}"                 ->  "2 x^{3}"
+#      t"<<2a>> x + <<a*b>> x^2 - <<b>> y"   ->  "4 x - 8 x^2 + 4 y"
+#      t"<<a>> x^{<<a+1>>}"                  ->  "2 x^{3}"
+#
+#  A interpolação é `<<...>>`, a mesma do corpo do `.jlx`. Tudo o mais é LaTeX
+#  cru, então o template mistura texto e matemática à vontade:
+#
+#      t"Seja $y' = \lambda y + <<b>> y^2$, com $a = <<a>>$."
+#
+#  Duas consequências de `t"..."` ser um literal não-padrão (ou seja, já raw):
+#
+#    * barras invertidas são literais: escreva `\lambda`, nunca `\\lambda`
+#      (duas barras são a quebra de linha do LaTeX) e nunca `raw"..."`;
+#    * `$` passa direto e abre/fecha modo matemático; para um cifrão impresso,
+#      `\$`, como em LaTeX. A única sequência escapada é `\"`.
 # =============================================================================
 
-# '{' e '}' saíram: chaves agora são grupo "inline", não soma
-const _RESET = Set{Char}(['=', '(', '[', ',', ':', ';'])
+# '{' e '}' saíram: chaves agora são grupo "inline", não soma.
+# Depois destes caracteres a soma recomeça: o próximo termo não leva conector.
+# O '$' entra porque abre e fecha modo matemático.
+const _RESET = Set{Char}(['=', '(', '[', ',', ':', ';', '\$'])
 
 _brace_delta(s) = count(==('{'), s) - count(==('}'), s)
 
@@ -116,6 +130,46 @@ Quebra o template em segmentos alternados `(:lit, texto)` / `(:interp, código)`
 sempre começando e terminando em `:lit` (eventualmente vazio). Reconhece
 `\$nome`, `\$(expressão)` e trata `\\\$` como dólar literal do LaTeX.
 """
+# Acha o ">>" que fecha a interpolacao aberta em `i`, ignorando o que estiver
+# dentro de "strings", (), [] ou {}. Assim `<<f(a, b)>>` e `<<v[2]>>` funcionam;
+# um `>>` de deslocamento no topo precisa de parenteses: `<<(a >> b)>>`.
+function _fim_interp(s::AbstractString, i::Integer)
+    d = 0
+    emstr = false
+    k = i
+    n = lastindex(s)
+    while k <= n
+        c = s[k]
+        if emstr
+            if c == '\\' && k < n
+                k = nextind(s, nextind(s, k)); continue
+            end
+            c == '"' && (emstr = false)
+        elseif c == '"'
+            emstr = true
+        elseif c in ('(', '[', '{')
+            d += 1
+        elseif c in (')', ']', '}')
+            d -= 1
+        elseif d == 0 && c == '>' && k < n && s[nextind(s, k)] == '>'
+            return k
+        end
+        k = nextind(s, k)
+    end
+    return nothing
+end
+
+"""
+    _parse_t(template) -> Vector{Tuple{Symbol,String}}
+
+Quebra o template em segmentos alternados `(:lit, texto)` / `(:interp, código)`,
+sempre começando e terminando em `:lit` (eventualmente vazio).
+
+A interpolação é `<<expressão>>`, a mesma do corpo do `.jlx`. Todo o resto é
+texto LaTeX cru — inclusive `\$`, que abre e fecha modo matemático, e as barras
+invertidas, já que `t"..."` é um literal não-padrão e portanto já é raw: escreva
+`\\lambda` com uma barra só.
+"""
 function _parse_t(template::AbstractString)
     segs = Tuple{Symbol,String}[]
     buf  = IOBuffer()
@@ -123,26 +177,13 @@ function _parse_t(template::AbstractString)
     while i <= n
         c = template[i]
         j = i < n ? nextind(template, i) : nothing
-        if c == '\\' && j !== nothing && template[j] == '$'
-            print(buf, "\\\$")                       # \$ do LaTeX: não é interpolação
-            i = nextind(template, j); continue
-        elseif c == '$' && j !== nothing
-            nc = template[j]
-            if nc == '('
-                k = _match_delim(template, j, '(', ')')
-                k === nothing && error("t\"...\": parêntese não fechado em \$(...): $(template[i:end])")
-                push!(segs, (:lit, String(take!(buf))))
-                push!(segs, (:interp, String(template[nextind(template, j):prevind(template, k)])))
-                i = nextind(template, k); continue
-            elseif Base.is_id_start_char(nc)
-                k = j
-                while k <= n && Base.is_id_char(template[k])
-                    k = nextind(template, k)
-                end
-                push!(segs, (:lit, String(take!(buf))))
-                push!(segs, (:interp, String(template[j:prevind(template, k)])))
-                i = k; continue
-            end
+        if c == '<' && j !== nothing && template[j] == '<'
+            k = _fim_interp(template, nextind(template, j))
+            k === nothing && error(
+                "t\"...\": interpolação <<...>> não fechada: $(template[i:end])")
+            push!(segs, (:lit, String(take!(buf))))
+            push!(segs, (:interp, String(strip(template[nextind(template, j):prevind(template, k)]))))
+            i = nextind(template, nextind(template, k)); continue
         end
         print(buf, c)
         i = nextind(template, i)
@@ -219,6 +260,25 @@ end
 # -----------------------------------------------------------------------------
 #  Agrupamento em itens, marcando interpolações dentro de {…} como :inline
 # -----------------------------------------------------------------------------
+"""
+    _pos_termo(antes, eh_primeiro) -> Bool
+
+Diz se uma interpolação está onde um termo de soma pode começar: no início do
+template, logo depois de um conector `+`/`-`, ou logo depois de um caractere
+que reinicia a conta (`=`, `(`, `,`, `\$`, ...).
+
+É o que separa matemática de prosa sem adivinhação. Em `t"y - <<a>> x^2"` o
+`<<a>>` vem depois de um `-`, então é um termo e o sinal se resolve. Em
+`t"Temos <<n>> provas"` ele vem depois de uma palavra, então é só um valor —
+sem conector inventado e sem sumir quando for zero.
+"""
+function _pos_termo(antes::AbstractString, eh_primeiro::Bool)
+    p = rstrip(antes)
+    isempty(p) && return eh_primeiro
+    c = last(p)
+    return c in ('+', '-') || c in _RESET
+end
+
 function _build_items(template::AbstractString)
     segs = _parse_t(template)
     idxs = [k for k in eachindex(segs) if segs[k][1] === :interp]
@@ -228,29 +288,25 @@ function _build_items(template::AbstractString)
     end
     items = Any[]
     isempty(idxs) && return push!(items, (:fix, segs[1][2]))   # template sem interpolação
-    prefix, sign = _split_conector(segs[1][2])
-    push!(items, (:fix, prefix)); pending = sign
+
     nint = length(idxs)
+    antes = segs[1][2]          # o literal que precede a interpolação da vez
     for (ord, k) in enumerate(idxs)
-        inline = depth[k] > 0
-        following = segs[k+1][2]
-        next_inline = ord < nint && depth[idxs[ord+1]] > 0
+        # Dentro de chaves é sempre valor cru (expoente, índice, argumento de
+        # macro); fora delas, só é termo quem está em posição de termo.
+        inline = depth[k] > 0 || !_pos_termo(antes, ord == 1)
         if inline
-            push!(items, (:inline, segs[k][2])); remainder = following
+            push!(items, (:fix, antes))               # o conector, se houver, é literal
+            push!(items, (:inline, segs[k][2]))
+            antes = segs[k+1][2]
         else
-            factor, remainder = _extract_factor(following)
-            push!(items, (:term, pending, segs[k][2], factor))
+            prefixo, sinal = _split_conector(antes)
+            push!(items, (:fix, prefixo))
+            fator, resto = _extract_factor(segs[k+1][2])
+            push!(items, (:term, sinal, segs[k][2], fator))
+            antes = resto
         end
-        if ord < nint
-            if next_inline
-                push!(items, (:fix, remainder)); pending = '+'
-            else
-                pre, sgn = _split_conector(remainder)
-                push!(items, (:midfix, String(pre))); pending = sgn
-            end
-        else
-            push!(items, (:tailfix, remainder))
-        end
+        ord == nint && push!(items, (:tailfix, antes))
     end
     return items
 end

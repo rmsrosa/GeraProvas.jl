@@ -34,14 +34,14 @@ cabecalho = "\\noindent MAE127 Equações Diferenciais - P1 \\hfill Data: 29/set
 a_q1 = rand((-1, 1)) * rand(1:4)
 b_q1 = rand((-1, 1)) * ( 6 - abs(a_q1) )
 
-eq_q1 = t"$(2 * a_q1) x + $(a_q1 * b_q1) x^2 - $b_q1 y"
+eq_q1 = t"<<2 * a_q1>> x + <<a_q1 * b_q1>> x^2 - <<b_q1>> y"
 
-transf_q1 = t"y - $a_q1 x^2"
+transf_q1 = t"y - <<a_q1>> x^2"
 
 # t"..." cuida do sinal duplo e do coeficiente 1 sozinho: basta escrever -b e a.
 # Dentro de {...} a interpolação entra crua, porque ali é expoente, não termo.
-auton_q1 = t"z' = $(-b_q1) z"
-sol_q1   = t"y(x) = Ce^{$(-b_q1) x} + $a_q1 x^2"
+auton_q1 = t"z' = <<-b_q1>> z"
+sol_q1   = t"y(x) = Ce^{<<-b_q1>> x} + <<a_q1>> x^2"
 
 resposta_q1 = "(i) Temos a equação \$y' = a p' + ab p - b y\$, e a transformação \$z = y - a p\$, onde \$a = $(a_q1)\$, \$b = $(b_q1)\$ e \$p=p(x) = x^2\$. Assim, \$z' = y' - a p' = ap' + ab p - by - ap' = ab p - by = - b(y - ap) = - bz\$, ou seja, \$$(auton_q1)\$, que é uma equação autônoma linear. \\newline (ii) A solução geral da equação em \$z=z(x)\$ é \$z(x) = Ce^{-bx}\$, de modo que a solução geral da equação original é \$y(x) = z(x) + a p(x) = Ce^{-bx} + a p(x)\$, ou seja \$$(sol_q1)\$."
 
@@ -52,7 +52,7 @@ b_q2 = -sign(a_q2) * rand((1, 2))
 
 x0_q2 = b_q2
 
-eq_q2 = t"( \lambda + $a_q2 x )( x^2 + $(2b_q2) x - \lambda )"
+eq_q2 = t"( \lambda + <<a_q2>> x )( x^2 + <<2b_q2>> x - \lambda )"
 
 lambdas_q = sort((-b_q2^2, 0, a_q2 * (a_q2 + 2b_q2)))
 
@@ -64,7 +64,7 @@ a3 = rand(2:3)
 n3 = rand(2:4)
 m3 = rand(1:3)
 
-eq3 = t"$n3 x^{$(n3-1)} + $a3 y^{$(m3 + 1)} + $(a3 * (m3 + 1)) x y^m \frac{\mathrm{d} y}{\mathrm{d} x} = 0"
+eq3 = t"<<n3>> x^{<<n3-1>>} + <<a3>> y^{<<m3 + 1>>} + <<a3 * (m3 + 1)>> x y^m \frac{\mathrm{d} y}{\mathrm{d} x} = 0"
 
 resposta_q3 = "(i) Temos \$M(x, y) = $(n3 == 1 ? "" : n3) x^{$(n3 == 2 ? "" : n3 - 1)} + $(a3) y^{$(m3+1)}\$ e \$N(x, y) = $(a3 * ( m3 + 1 )) x y^m\$, o que nos dá \$M_y = $(a3 * (m3 + 1)) y^{$(m3)}\$ e \$N_x = $(a3 * ( m3 + 1 )) y^m\$, de modo que \$m = $(m3)\$. \\newline (ii) Integrando \$\\int^x M\$ e \$\\int^y N\$ e comparando, vemos que \$\\varphi(x, y) = x^{$(n3)} + $(a3) x y^{$(m3+1)}\$."
 
