@@ -206,3 +206,50 @@ end
     @test !GeraProvas._pos_termo("Temos ", false)  # depois de palavra: só valor
     @test !GeraProvas._pos_termo("R\\\$~", false)
 end
+
+@testset "t\"...\" — conector pendurado quando o termo some" begin
+    # Se o termo que ABRE a soma desaparece (coeficiente zero), o conector que
+    # vem no texto seguinte fica sem operando à esquerda: `0x + 1` é `1`.
+    let n = 0
+        @test t"<<n>> x + 1" == "1"
+        @test t"<<n>> x - 1" == "-1"
+        @test t"<<n>> x + y^{2}" == "y^{2}"
+    end
+    # com coeficiente não nulo nada muda
+    let n = 3
+        @test t"<<n>> x + 1" == "3 x + 1"
+        @test t"<<n>> x - 1" == "3 x - 1"
+    end
+    # e quando o termo seguinte é inline (dentro de chaves)
+    let n = 0, k = 2
+        @test t"<<n>> x + y^{<<k>>}" == "y^{2}"
+    end
+    let n = 5, k = 2
+        @test t"<<n>> x + y^{<<k>>}" == "5 x + y^{2}"
+    end
+
+    # o "0" de fallback continua aparecendo quando a soma é MESMO vazia...
+    let a = 0, b = 7
+        @test t"<<a>> x = <<b>>" == "0 = 7"
+        @test t"<<a>> x" == "0"
+        @test t"<<a>> x + <<a>> y" == "0"
+    end
+    # ...e não aparece quando o que sobrou do texto já é o conteúdo da soma
+    let a = 0, b = 7
+        @test t"<<a>> x + 1 = <<b>>" == "1 = 7"
+    end
+
+    # prosa não é tocada: ali a interpolação nem é termo
+    let n = 0
+        @test t"Temos <<n>> provas" == "Temos 0 provas"
+        @test t"Temos <<n>> provas + extras" == "Temos 0 provas + extras"
+    end
+    # travessão não é conector
+    let n = 0
+        @test t"<<n>> x -- fim" == "-- fim"
+    end
+    # dentro de $...$ também vale
+    let a = 0, b = 3
+        @test t"$<<a>> x + 1$ e $<<b>> y$" == "\$1\$ e \$3 y\$"
+    end
+end

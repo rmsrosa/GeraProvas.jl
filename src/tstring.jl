@@ -330,7 +330,19 @@ function _assemble_t(items)
                     print(out, " ", s, " ", mag, factor)
             first = false; emitted = true
         else
-            text = it[2]; p = rstrip(text)
+            text = it[2]
+            # O termo que abria esta soma sumiu (coeficiente zero) e deixou sem
+            # operando à esquerda o conector que vem no texto literal seguinte:
+            # `0x + 1` é `1`, e `0x - 1` é `-1`, não ` + 1` e ` - 1`.
+            if first && had_term && !emitted && !isempty(strip(text))
+                sem_mais = replace(text, r"^[ \t]*\+[ \t]*" => "")
+                text = sem_mais == text ? replace(text, r"^[ \t]*-[ \t]*" => "-") : sem_mais
+                # o que sobrou já é o conteúdo desta soma, então ela não é nula
+                # e o "0" de fallback não deve entrar na frente dele
+                s2 = strip(text)
+                isempty(s2) || s2[firstindex(s2)] in _RESET || (emitted = true)
+            end
+            p = rstrip(text)
             # conector so-de-espaco antes de qualquer termo emitido: nao polui o inicio
             (first && isempty(strip(text))) && continue
             reset = !isempty(p) && (last(p) in _RESET)
