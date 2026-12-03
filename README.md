@@ -231,6 +231,8 @@ depois de um `+`/`-`, ou logo depois de algo que reinicia a conta (`=`, `(`,
 ```julia
 n = 0
 t"1 + <<n>> x"            # "1"              — termo: o zero leva o `x` junto
+t"<<n>> x + 1"            # "1"              — e leva o conector que sobrou
+t"<<n>> x - 1"            # "-1"             — o sinal, esse fica
 t"Temos <<n>> provas"     # "Temos 0 provas"  — valor: nada some, nada ganha sinal
 ```
 

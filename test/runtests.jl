@@ -7,4 +7,5 @@ using Test
     include("test_alternativas.jl")
     include("test_modelo.jl")
     include("test_integracao.jl")
+    include("test_readme.jl")
 end
