@@ -239,6 +239,14 @@ end
         @test t"<<a>> x + 1 = <<b>>" == "1 = 7"
     end
 
+    # Caso vizinho, por outro caminho: aqui o conector não chega a virar texto
+    # literal, porque é consumido como o sinal pendente do termo seguinte. O
+    # resultado tem de ser o mesmo.
+    let a = 0, b = 5
+        @test t"<<a>> x + <<b>> y" == "5 y"
+        @test t"<<a>> x - <<b>> y" == "-5 y"
+    end
+
     # prosa não é tocada: ali a interpolação nem é termo
     let n = 0
         @test t"Temos <<n>> provas" == "Temos 0 provas"
