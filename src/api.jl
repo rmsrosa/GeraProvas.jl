@@ -77,8 +77,8 @@ keywords passadas aqui têm prioridade sobre ele.
                   para LaTeX (um `&` ou `_` em um nome não derruba mais o PDF).
                   Use `false` para recebê-los crus; de todo modo eles estão em
                   `nome_bruto` e `matricula_bruta`.
-- `largura_correcao`: largura das células da `\\tabeladecorrecao` (padrão
-                  `"1.5cm"`). No modelo, `\\tabeladecorrecao[2cm]` também serve.
+- `largura_pontuacao`: largura das células da `\\tabeladepontuacao` (padrão
+                  `"1.5cm"`). No modelo, `\\tabeladepontuacao[2cm]` também serve.
 - `compilar`    : `false` apenas escreve os `.tex`.
 
 # Retorno
@@ -130,7 +130,7 @@ function _gera_provas(modelo::ModeloProva;
     modo_seed::Symbol = :por_aluno,
     versao_base::Integer = 1000,
     escapar_nomes::Bool = true,
-    largura_correcao::AbstractString = "1.5cm",
+    largura_pontuacao::AbstractString = "1.5cm",
     compilar::Bool = true,
 )
     # ---- lista de alunos -----------------------------------------------------
@@ -178,18 +178,18 @@ function _gera_provas(modelo::ModeloProva;
     out_provas   = isabspath(saida)         ? saida         : joinpath(dir_saida, saida)
     out_gabarito = isabspath(saida_gabarito) ? saida_gabarito : joinpath(dir_saida, saida_gabarito)
 
-    # Passada inicial: quantas questões o corpo tem. A tabela de correção
+    # Passada inicial: quantas questões o corpo tem. A tabela de pontuação
     # costuma ficar na CAPA, antes da primeira questão, então o número precisa
     # ser conhecido antes de montar o preâmbulo.
     contagens = unique(_conta_questoes.(corpos))
     n_questoes = isempty(contagens) ? 0 : maximum(contagens)
     length(contagens) > 1 && @warn(
         "As provas não têm todas o mesmo número de \\questao $(sort(contagens)); " *
-        "a tabela de correção vai usar $n_questoes colunas em todas.")
+        "a tabela de pontuação vai usar $n_questoes colunas em todas.")
 
     documento = _preambulo(modelo.preambulo, idioma; respostas = respostas,
                            n_questoes = n_questoes,
-                           largura_correcao = largura_correcao) *
+                           largura_pontuacao = largura_pontuacao) *
                 "\\begin{document}\n" *
                 join(corpos, "\n\\newpage\n") *
                 "\n\\end{document}\n"

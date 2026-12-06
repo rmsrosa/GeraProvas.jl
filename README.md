@@ -191,10 +191,10 @@ Três comandos são definidos pelo pacote, então o modelo não precisa declará
 |---|---|
 | `\questao` | abre uma questão numerada: `1.ª Questão:`, `2.ª Questão:`, ... |
 | `\resposta{...}` | a resolução, em cinza — é ela que `respostas = false` apaga |
-| `\tabeladecorrecao` | a tabela de lançamento de pontos, com uma coluna por questão |
+| `\tabeladepontuacao` | a tabela de lançamento de pontos, com uma coluna por questão |
 
 ```latex
-\tabeladecorrecao
+\tabeladepontuacao
 
 \questao Calcule $<<a>> + <<b>>$.
 \resposta{$<<a+b>>$}
@@ -207,10 +207,10 @@ Eles entram **depois** do seu `%%PREAMBULO%%` e com `\providecommand`, então um
 modelo que define o seu próprio `\questao` ou `\resposta` continua mandando —
 nada quebra em modelos antigos.
 
-### A tabela de correção se dimensiona sozinha
+### A tabela de pontuação se dimensiona sozinha
 
 Antes de montar o documento, o pacote conta os `\questao` do corpo. É por isso
-que `\tabeladecorrecao` pode ficar na **capa**, antes da primeira questão, e
+que `\tabeladepontuacao` pode ficar na **capa**, antes da primeira questão, e
 ainda assim sair com o número certo de colunas. Com quatro questões:
 
 ```latex
@@ -220,7 +220,7 @@ ainda assim sair com o número certo de colunas. Com quatro questões:
 ```
 
 As células têm 1,5 cm por padrão. Para mudar, use o argumento opcional no
-modelo — `\tabeladecorrecao[2cm]` — ou a keyword `largura_correcao`, que também
+modelo — `\tabeladepontuacao[2cm]` — ou a keyword `largura_pontuacao`, que também
 vale no `%%CONFIG%%`.
 
 ---
@@ -373,7 +373,7 @@ O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
 | `respostas` | `false` | `true` mantém os `\resposta{...}` e grava em `<radical>_respostas.tex` |
 | `saida`, `saida_gabarito` | `<radical>_questoes.tex`, `<radical>_gabarito.tex` | nomes de saída |
 | `dir_saida` | pasta do modelo | onde escrever |
-| `largura_correcao` | `"1.5cm"` | largura das células da `\tabeladecorrecao` |
+| `largura_pontuacao` | `"1.5cm"` | largura das células da `\tabeladepontuacao` |
 | `idioma` | `"brazil"` | idioma do babel (`"portuges"` ou `""` se faltar o pacote) |
 | `seed` | `20250101` | semente global |
 | `modo_seed` | `:por_aluno` | ou `:sequencial` |

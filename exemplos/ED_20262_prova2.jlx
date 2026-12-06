@@ -15,7 +15,7 @@ compilar    = true
 \usepackage{xcolor}
 \usepackage[shortlabels]{enumitem}
 
-% \questao, \resposta e \tabeladecorrecao vêm do pacote. Defina os seus aqui
+% \questao, \resposta e \tabeladepontuacao vêm do pacote. Defina os seus aqui
 % só se quiser outra aparência: o que o modelo define tem prioridade.
 
 %%FIM%%
@@ -111,7 +111,7 @@ push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longright
 
 \bigskip
 
-\tabeladecorrecao
+\tabeladepontuacao
 
 \centerline{\textbf{Rascunho}}
 

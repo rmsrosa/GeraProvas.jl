@@ -9,24 +9,24 @@
     @test GeraProvas._conta_questoes("\\questao{} x") == 1
 end
 
-@testset "_def_tabela_correcao" begin
-    t3 = GeraProvas._def_tabela_correcao(3)
+@testset "_def_tabela_pontuacao" begin
+    t3 = GeraProvas._def_tabela_pontuacao(3)
     @test occursin("{|c|c|c|c|c|}", t3)            # rótulo + 3 questões + total
     @test occursin("Questão & Q1 & Q2 & Q3 & Total", t3)
     @test count("\\hspace{#1}", t3) == 12          # 3 linhas × (3 + 1) células
     @test occursin("[1][1.5cm]", t3)               # largura padrão, sobrescritível
     @test occursin("\\vspace{1cm}", t3)
 
-    t1 = GeraProvas._def_tabela_correcao(1)
+    t1 = GeraProvas._def_tabela_pontuacao(1)
     @test occursin("{|c|c|c|}", t1)
     @test occursin("Questão & Q1 & Total", t1)
 
     # largura configurável
-    @test occursin("[1][2cm]", GeraProvas._def_tabela_correcao(2; largura = "2cm"))
+    @test occursin("[1][2cm]", GeraProvas._def_tabela_pontuacao(2; largura = "2cm"))
 
     # sem questão nenhuma o comando existe, mas não produz nada
-    t0 = GeraProvas._def_tabela_correcao(0)
-    @test occursin("\\providecommand{\\tabeladecorrecao}", t0)
+    t0 = GeraProvas._def_tabela_pontuacao(0)
+    @test occursin("\\providecommand{\\tabeladepontuacao}", t0)
     @test !occursin("tabular", t0)
 end
 
@@ -34,7 +34,7 @@ end
     p = GeraProvas._preambulo("", "brazil"; n_questoes = 2)
     # os três vêm com \providecommand: o modelo pode definir os seus
     for cmd in ("\\providecommand{\\questao}", "\\providecommand{\\resposta}",
-                "\\providecommand{\\tabeladecorrecao}")
+                "\\providecommand{\\tabeladepontuacao}")
         @test occursin(cmd, p)
     end
     @test occursin("\\@ifundefined{c@numquestao}", p)   # contador só se faltar
@@ -59,7 +59,7 @@ end
         %%VARIAVEIS%%
         a = 7
         %%FIM%%
-        \\tabeladecorrecao
+        \\tabeladepontuacao
         \\questao Quanto é \$<<a>>\$?
         \\resposta{\$<<a>>\$}
         \\questao E de novo?
@@ -100,12 +100,12 @@ end
     end
 end
 
-@testset "largura_correcao chega do %%CONFIG%% e da keyword" begin
+@testset "largura_pontuacao chega do %%CONFIG%% e da keyword" begin
     mktempdir() do d
         p = joinpath(d, "m.jlx")
         write(p, """
         %%CONFIG%%
-        largura_correcao = "2.5cm"
+        largura_pontuacao = "2.5cm"
         compilar = false
         %%FIM%%
         \\questao x
@@ -113,6 +113,6 @@ end
         @test occursin("[1][2.5cm]", read(gera_provas(p; num_extras = 1).saida, String))
         @test occursin("[1][3cm]",
                        read(gera_provas(p; num_extras = 1,
-                                        largura_correcao = "3cm").saida, String))
+                                        largura_pontuacao = "3cm").saida, String))
     end
 end
