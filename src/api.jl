@@ -166,7 +166,7 @@ function _gera_provas(modelo::ModeloProva;
         coment = _uma_linha("% GABARITO: versão $ver " * aluno.nome *
                  (isempty(aluno.matricula) ? "" : " ($(aluno.matricula))") * " -> " *
                  (isempty(gab) ? "(sem respostas)" :
-                  join(["$k=$v" for (k, v) in gab], " | ")))
+                  join(["$k: $v" for (k, v) in gab], " | ")))
         push!(corpos, coment * "\n" * corpo_i)
     end
 
