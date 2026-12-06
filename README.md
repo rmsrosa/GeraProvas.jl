@@ -240,12 +240,34 @@ t"Temos <<n>> provas"     # "Temos 0 provas"  — valor: nada some, nada ganha s
 
 ### Chaves
 
-Interpolações **dentro de chaves** são "inline": entram cruas, sem lógica de
-sinal — é o que você quer em expoentes e índices.
+Interpolações **dentro de chaves** são "inline": o valor entra cru, sem a
+lógica de termo — não some quando é zero, que é o que você quer em expoentes e
+índices.
 
 ```julia
 n, a, m = 3, 2, 2
 t"<<n>> x^{<<n-1>>} + <<a>> y^{<<m+1>>}"   # "3 x^{2} + 2 y^{3}"
+
+k = 0
+t"x^{<<k>>}"                               # "x^{0}"   — o zero fica
+```
+
+Duas coisas ele ainda ajeita, porque sem elas o resultado sairia errado ou
+feio. Um sinal escrito antes da interpolação se combina com o sinal do valor:
+
+```julia
+b = -1
+t"e^{-<<b>> t}"     # "e^{t}"      e não "e^{--1 t}"
+t"x^{a-<<b>> t}"    # "x^{a+t}"    o '+' aparece onde faz falta
+```
+
+E o coeficiente `1` some quando há um fator depois dele — mas fica quando não
+há, que é o caso de um expoente:
+
+```julia
+b = 1
+t"e^{<<b>> t}"      # "e^{t}"
+t"x^{<<b>>}"        # "x^{1}"
 ```
 
 ### Delimitadores e fatores

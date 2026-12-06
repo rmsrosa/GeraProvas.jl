@@ -267,10 +267,10 @@ end
     # antes dela no template tem de se combinar com o sinal do valor: senão
     # e^{-<<b>>  t} com b = -1 sai como e^{--1 t}.
     let b = -1
-        @test t"e^{-<<b>> t}" == "e^{1 t}"
+        @test t"e^{-<<b>> t}" == "e^{t}"
     end
     let b = 1
-        @test t"e^{-<<b>> t}" == "e^{-1 t}"
+        @test t"e^{-<<b>> t}" == "e^{-t}"
     end
     let b = -2
         @test t"e^{-<<b>> t}" == "e^{2 t}"
@@ -281,7 +281,7 @@ end
 
     # o caso relatado, inteiro
     let b = -1, a = -6
-        @test t"y(t) = C_1 e^{-<<b>> t} + <<a>> t^2" == "y(t) = C_1 e^{1 t} - 6 t^2"
+        @test t"y(t) = C_1 e^{-<<b>> t} + <<a>> t^2" == "y(t) = C_1 e^{t} - 6 t^2"
     end
     let b = 3, a = 2
         @test t"y(t) = C_1 e^{-<<b>> t} + <<a>> t^2" == "y(t) = C_1 e^{-3 t} + 2 t^2"
@@ -320,5 +320,50 @@ end
     let s = "\\alpha"
         @test t"e^{-<<s>>}" == "e^{-\\alpha}"
         @test t"e^{<<s>>}" == "e^{\\alpha}"
+    end
+end
+
+@testset "t\"...\" — coeficiente 1 redundante na interpolação inline" begin
+    # Com um fator depois, o 1 não precisa aparecer: e^{1 t} é e^{t}. É a mesma
+    # regra que já valia para os termos fora das chaves.
+    let b = 1
+        @test t"e^{<<b>> t}" == "e^{t}"
+        @test t"e^{-<<b>> t}" == "e^{-t}"
+    end
+    let b = -1
+        @test t"e^{<<b>> t}" == "e^{-t}"
+        @test t"e^{-<<b>> t}" == "e^{t}"
+    end
+    # sem fator depois, o 1 fica: expoente e índice continuam explícitos
+    let k = 1
+        @test t"x^{<<k>>}" == "x^{1}"
+        @test t"a_{<<k>>}" == "a_{1}"
+        @test t"\frac{<<k>>}{2}" == "\\frac{1}{2}"
+    end
+    let k = -1
+        @test t"x^{<<k>>}" == "x^{-1}"
+        @test t"x^{-<<k>>}" == "x^{1}"
+    end
+    # coeficiente diferente de 1 não é tocado
+    let b = 3
+        @test t"e^{<<b>> t}" == "e^{3 t}"
+        @test t"e^{-<<b>> t}" == "e^{-3 t}"
+    end
+    # o zero NÃO some no inline, com ou sem fator: ali o valor entra cru
+    let b = 0
+        @test t"e^{<<b>> t}" == "e^{0 t}"
+        @test t"x^{<<b>>}" == "x^{0}"
+    end
+    # fator composto também conta
+    let b = -1
+        @test t"e^{-<<b>> x y}" == "e^{x y}"
+        @test t"e^{-<<b>> \tau}" == "e^{\\tau}"
+    end
+    # e no meio de uma expressão, onde o '+' é necessário
+    let n = -1
+        @test t"x^{a-<<n>> t}" == "x^{a+t}"
+    end
+    let n = 1
+        @test t"x^{a-<<n>> t}" == "x^{a-t}"
     end
 end

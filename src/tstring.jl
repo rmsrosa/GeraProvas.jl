@@ -11,7 +11,13 @@
 #    * decimais em pt-BR:  "2.5"         ->  "2{,}5"
 #
 #  Interpolações dentro de chaves `{...}` (expoentes, índices, argumentos de
-#  macros) são tratadas como `:inline`: entram crus, sem lógica de sinal.
+#  macros) são tratadas como `:inline`: o valor entra cru, sem a lógica de
+#  termo -- não some quando é zero. Mas um sinal escrito antes dele se combina
+#  com o sinal do valor, e o coeficiente 1 some se houver um fator depois:
+#
+#      b = -1
+#      t"e^{-<<b>> t}"  ->  "e^{t}"      (e não "e^{--1 t}")
+#      t"x^{<<b>>}"     ->  "x^{-1}"     (sem fator, o valor fica inteiro)
 #
 #      a, b = 2, -4
 #      t"<<2a>> x + <<a*b>> x^2 - <<b>> y"   ->  "4 x - 8 x^2 + 4 y"
@@ -320,8 +326,12 @@ function _build_items(template::AbstractString)
         if inline
             texto, sinal, mostrar = _absorve_sinal(antes)
             push!(items, (:fix, texto))
-            push!(items, (:inline, segs[k][2], sinal, mostrar))
-            antes = segs[k+1][2]
+            # o fator que vem depois serve só para saber se o coeficiente 1 é
+            # redundante: `e^{<<b>> t}` com b = 1 é `e^{t}`, mas `x^{<<b>>}`,
+            # que não tem fator nenhum, continua sendo `x^{1}`
+            fator, resto = _extract_factor(segs[k+1][2])
+            push!(items, (:inline, segs[k][2], sinal, mostrar, fator))
+            antes = resto
         else
             prefixo, sinal = _split_conector(antes)
             push!(items, (:fix, prefixo))
@@ -345,16 +355,17 @@ function _assemble_t(items)
             # valor cru, sem a lógica de termo (nada de sumir quando for zero,
             # nada de omitir o coeficiente 1) -- mas o sinal escrito antes dele
             # no template, se houver, se combina com o sinal do valor
-            _, v, sinal, mostrar = it
+            _, v, sinal, mostrar, fator = it
             prefixo = if v isa Real
-                s, mag = _sign_mag(v, sinal, false)
+                s, mag = _sign_mag(v, sinal, !isempty(fator))
                 v = mag
                 s == '-' ? "-" : (mostrar ? "+" : "")
             else
                 v = string(v)
                 sinal == '-' ? "-" : (mostrar ? "+" : "")
             end
-            print(out, prefixo, v)
+            # com o coeficiente omitido, o espaço antes do fator sobraria
+            print(out, prefixo, v, isempty(v) ? lstrip(fator) : fator)
         elseif tag === :term
             _, sgn, v, factor = it
             had_term = true
@@ -417,9 +428,9 @@ macro t_str(template::String)
             _, sgn, exprstr, factor = it
             push!(elems, Expr(:tuple, QuoteNode(:term), sgn, esc(Meta.parse(exprstr)), factor))
         elseif tag === :inline
-            _, exprstr, sinal, mostrar = it
+            _, exprstr, sinal, mostrar, fator = it
             push!(elems, Expr(:tuple, QuoteNode(:inline), esc(Meta.parse(exprstr)),
-                              sinal, mostrar))
+                              sinal, mostrar, fator))
         else
             push!(elems, Expr(:tuple, QuoteNode(tag), it[2]))
         end
