@@ -163,7 +163,7 @@ end
               findfirst("\\title[P2]", tex).start
 
         # cabeçalho automático: a capa sem, as demais com
-        @test occursin("\\thispagestyle{empty}", tex)
+        @test occursin("\\thispagestyle{gpcapa}", tex)   # capa: sem cabeçalho, com rodapé
         @test occursin("\\fancyhead[L]", tex) && occursin("\\fancyhead[R]", tex)
         @test occursin("\\usepackage{fancyhdr}", tex)
 
@@ -199,5 +199,46 @@ end
         # sem \maketitle, \pagestyle continua empty: nada de cabeçalho surpresa
         @test occursin("\\pagestyle{empty}", tex)
         @test !occursin("\\pagestyle{fancy}\n", tex)
+    end
+end
+
+@testset "subtítulo sem hífen solto quando falta o autor" begin
+    # No article, \@author e \@title NÃO são vazios por padrão: valem uma
+    # mensagem de erro. Com \providecommand eles continuariam assim, a
+    # comparação com vazio falharia e o subtítulo sairia com um "-" no fim.
+    p = GeraProvas._preambulo("", "brazil")
+    @test occursin("\\gdef\\@author{}", p)
+    @test occursin("\\gdef\\@title{}", p)
+    @test !occursin("\\providecommand{\\@author}", p)
+    @test !occursin("\\providecommand{\\@title}", p)
+    # a data continua valendo \today quando o modelo não a informa
+    @test occursin("\\providecommand{\\@date}{\\today}", p)
+end
+
+@testset "espaço antes do recado" begin
+    @test occursin("\\bigskip\\noindent \\gpnote", GeraProvas._preambulo("", "brazil"))
+end
+
+@testset "paginação por prova" begin
+    p = GeraProvas._preambulo("", "brazil")
+    @test occursin("\\usepackage{refcount}", p)      # aritmética com \pageref
+    @test occursin("\\newcounter{gpprova}", p)
+    @test occursin("\\fancypagestyle{gpcapa}", p)
+    @test occursin("\\fancyfoot[C]{\\gppaginacao}", p)   # capa: centrado embaixo
+    @test occursin("\\gppaginacao}", p)
+    # o cabeçalho das demais páginas termina com a paginação
+    @test occursin("\\ - \\gppaginacao}", p)
+    # a contagem é POR PROVA: o contador avança e a primeira página é marcada
+    @test occursin("\\stepcounter{gpprova}", p)
+    @test occursin("\\label{gpini\\arabic{gpprova}}", p)
+
+    mktempdir() do d
+        q = joinpath(d, "m.jlx")
+        write(q, "%%PREAMBULO%%\n\\title{T}\n%%FIM%%\n\\maketitle\ncorpo\n")
+        corpo = split(read(gera_provas(q; num_extras = 3, compilar = false).saida, String),
+                      "\\begin{document}")[2]
+        # uma marca de fim por prova, para o N de "k/N" sair da diferença
+        @test count("\\gpfimprova", corpo) == 3
+        @test count("\\maketitle", corpo) == 3
     end
 end

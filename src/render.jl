@@ -188,6 +188,7 @@ function _preambulo(user_preamble::AbstractString, idioma::AbstractString;
         raw"\usepackage{multicol}",
         raw"\usepackage{xcolor}",          # usado pelo \resposta padrão
         raw"\usepackage{fancyhdr}",        # usado pelo cabeçalho automático
+        raw"\usepackage{refcount}",        # paginação por prova, via \label
         raw"\usepackage{geometry}",
         raw"\geometry{margin=2.5cm}",
         raw"\pagestyle{empty}",

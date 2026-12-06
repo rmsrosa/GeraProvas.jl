@@ -210,12 +210,23 @@ O texto entre colchetes é a **versão curta**, e ela serve a duas coisas:
 - vira o **título do gabarito**, então o `titulo` do `%%CONFIG%%` deixa de ser
   necessário. Se você informar `titulo` assim mesmo, ele tem prioridade.
 
+### Paginação por prova
+
+Cada prova é numerada por si: `1/5` centrado no rodapé da capa e `2/5` … `5/5`
+no alto à direita das demais. A prova seguinte recomeça em `1/5`.
+
+O total sai de dois `\label` por prova, então **o LaTeX precisa de duas
+passadas** — o `latexmk` já faz isso sozinho. Com `pdflatex` na mão, rode duas
+vezes, ou a primeira sairá com números errados.
+
 Para outro arranjo de cabeçalho, redefina no seu preâmbulo:
 
 ```latex
 \renewcommand{\cabecalhoesquerda}{\gpsubtitulocurto}
-\renewcommand{\cabecalhodireita}{Versão \gpversao}
+\renewcommand{\cabecalhodireita}{Versão \gpversao\ - \gppaginacao}
 ```
+
+`\gppaginacao` é o `k/N` da prova, e `\gpversao` o número da versão.
 
 > `\author` e `\date` são os do próprio LaTeX e não são tocados — o
 > `\maketitle` apenas lê o que eles guardam. Já `\title` **precisa** ser
