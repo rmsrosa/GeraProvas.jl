@@ -171,7 +171,9 @@ end
 # -----------------------------------------------------------------------------
 
 function _preambulo(user_preamble::AbstractString, idioma::AbstractString;
-                    respostas::Bool = true)
+                    respostas::Bool = true,
+                    n_questoes::Integer = 0,
+                    largura_correcao::AbstractString = "1.5cm")
     linhas = String[
         raw"\documentclass[11pt,a4paper]{article}",
         raw"\usepackage[T1]{fontenc}",
@@ -184,6 +186,7 @@ function _preambulo(user_preamble::AbstractString, idioma::AbstractString;
         raw"\usepackage{amsmath,amssymb}",
         raw"\usepackage[shortlabels]{enumitem}",
         raw"\usepackage{multicol}",
+        raw"\usepackage{xcolor}",          # usado pelo \resposta padrão
         raw"\usepackage{geometry}",
         raw"\geometry{margin=2.5cm}",
         raw"\pagestyle{empty}",
@@ -192,11 +195,13 @@ function _preambulo(user_preamble::AbstractString, idioma::AbstractString;
     if !isempty(strip(user_preamble))
         doc *= "% ==== preâmbulo vindo do modelo ====\n" * user_preamble * "\n"
     end
+    # Depois do preâmbulo do modelo, e com \providecommand: quem já definiu o
+    # seu \questao ou \resposta continua mandando.
+    doc *= _comandos_latex(n_questoes; largura_correcao = largura_correcao)
     if !respostas
-        # Apaga as resoluções sem precisar editar o modelo. `providecommand`
-        # garante que funcione mesmo se o modelo não definir \resposta.
+        # Apaga as resoluções sem precisar editar o modelo. O \renewcommand é
+        # seguro porque o bloco acima garante que \resposta existe.
         doc *= "% ==== respostas desligadas (respostas=false) ====\n" *
-               raw"\providecommand{\resposta}[1]{}" * "\n" *
                raw"\renewcommand{\resposta}[1]{}" * "\n"
     end
     return doc
