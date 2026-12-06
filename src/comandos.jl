@@ -6,6 +6,121 @@
 #  Quem não define, ganha estes de graça.
 # =============================================================================
 
+# -----------------------------------------------------------------------------
+#  Bloco que entra ANTES do preâmbulo do modelo
+#
+#  Vem antes porque o modelo precisa PODER CHAMAR `\title[curto]{longo}` e
+#  `\subtitle`, e porque assim ele ainda pode redefinir `\maketitle` se quiser
+#  outro formato de abertura.
+#
+#  `\author` e `\date` são os do próprio LaTeX e não são tocados: o `\maketitle`
+#  daqui apenas lê `\@author` e `\@date`. Já `\title` PRECISA ser redefinido,
+#  porque o do `article` não aceita o `[curto]` (ele engole o `[` como argumento
+#  e imprime o resto como texto), e `\subtitle` simplesmente não existe lá.
+# -----------------------------------------------------------------------------
+const _COMANDOS_ANTES = raw"""
+% ==== GeraProvas: dados da prova e abertura ====
+\makeatletter
+\providecommand{\@title}{}
+\providecommand{\@author}{}
+\providecommand{\@date}{\today}
+
+\def\gpvazio{}
+\def\gptitulocurto{}
+\def\gpsubtitulo{}
+\def\gpsubtitulocurto{}
+\def\gpnote{}
+\def\gpnome{}
+\def\gpmatricula{}
+\def\gpversao{}
+
+% O \title do article não aceita [curto]; aqui passa a aceitar, e continua
+% alimentando \@title para quem mais leia esse campo.
+\renewcommand{\title}[2][]{%
+  \gdef\@title{#2}%
+  \def\gptemp{#1}%
+  \ifx\gptemp\gpvazio \gdef\gptitulocurto{#2}\else\gdef\gptitulocurto{#1}\fi}
+
+% \subtitle não existe no article.
+\newcommand{\subtitle}[2][]{%
+  \gdef\gpsubtitulo{#2}%
+  \def\gptemp{#1}%
+  \ifx\gptemp\gpvazio \gdef\gpsubtitulocurto{#2}\else\gdef\gpsubtitulocurto{#1}\fi}
+
+% O recado ao aluno, impresso ao fim da abertura.
+\newcommand{\note}[1]{\gdef\gpnote{#1}}
+
+% Dados do aluno da vez; o gerador emite isto antes de cada prova.
+\newcommand{\setaluno}[3]{\gdef\gpnome{#1}\gdef\gpmatricula{#2}\gdef\gpversao{#3}}
+
+% Cabeçalho das páginas seguintes. Redefina se quiser outro arranjo.
+\newcommand{\cabecalhoesquerda}{%
+  \gpsubtitulocurto
+  \ifx\gpsubtitulocurto\gpvazio\else\ifx\gptitulocurto\gpvazio\else\ - \fi\fi
+  \gptitulocurto}
+\newcommand{\cabecalhodireita}{%
+  \@date\ifx\gpversao\gpvazio\else\ - Versão: \gpversao\fi}
+
+\fancyhf{}
+\fancyhead[L]{\cabecalhoesquerda}
+\fancyhead[R]{\cabecalhodireita}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{14pt}
+
+% A capa não leva cabeçalho; as páginas seguintes, sim.
+\renewcommand{\maketitle}{%
+  \pagestyle{fancy}\thispagestyle{empty}%
+  \begin{center}
+    {\Large \textbf{\@title}} \medskip
+
+    \ifx\gpsubtitulo\gpvazio
+      \ifx\@author\gpvazio\else{\large \@author} \medskip\fi
+    \else
+      {\large \gpsubtitulo\ifx\@author\gpvazio\else\ - \@author\fi} \medskip
+    \fi
+
+    \@date \medskip
+
+    Versão: \textbf{\gpversao} \medskip
+  \end{center}
+  \noindent Nome: \textbf{\ifx\gpnome\gpvazio\underline{\hspace{9.2cm}}\else\gpnome\fi}%
+  \hfill Matrícula: \textbf{\ifx\gpmatricula\gpvazio\underline{\hspace{3cm}}\else\gpmatricula\fi}\\[0.4em]
+  \noindent Assinatura: \underline{\hspace{\dimexpr\linewidth-2.6cm\relax}}
+  \ifx\gpnote\gpvazio\else
+
+  \medskip\noindent \gpnote
+  \fi
+  \bigskip
+}
+\makeatother
+"""
+
+"""
+    _comandos_antes() -> String
+
+O bloco que precede o preâmbulo do modelo: metadados da prova, `\\maketitle` e
+o cabeçalho automático.
+"""
+_comandos_antes() = _COMANDOS_ANTES
+
+"""
+    _titulo_do_modelo(preambulo) -> String
+
+Tira do `\\title` do modelo o texto curto (o do `[...]`), ou o longo se não
+houver curto. É o que deixa o `%%CONFIG%%` não precisar repetir o título só
+para o gabarito.
+"""
+function _titulo_do_modelo(preambulo::AbstractString)
+    m = match(r"\\title\s*\[([^\]]*)\]", preambulo)
+    m !== nothing && return String(strip(m.captures[1]))
+    i = findfirst(r"\\title\s*\{", preambulo)
+    i === nothing && return ""
+    aber = last(i)                      # posição da '{'
+    fech = _match_delim(preambulo, aber, '{', '}')
+    fech === nothing && return ""
+    return String(strip(preambulo[nextind(preambulo, aber):prevind(preambulo, fech)]))
+end
+
 """
     _conta_questoes(corpo) -> Int
 

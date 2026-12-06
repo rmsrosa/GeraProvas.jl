@@ -1,7 +1,6 @@
 %%CONFIG%%
 # Parâmetros de geração: lidos pelo próprio pacote.
 # No REPL basta:  using GeraProvas; gera_provas("ED_20262_prova2.jlx")
-titulo      = "Prova no. 2 ED"
 alunos      = "alunos.csv"   # comente esta linha para gerar só provas em branco
 num_extras  = 10
 seed        = 20262
@@ -18,13 +17,19 @@ compilar    = true
 % \questao, \resposta e \tabeladepontuacao vêm do pacote. Defina os seus aqui
 % só se quiser outra aparência: o que o modelo define tem prioridade.
 
+% Os dados da prova. O texto entre colchetes é a versão curta, usada no
+% cabeçalho das páginas e como título do gabarito.
+\title[Prova no. 2 ED]{Segunda Prova de Equações Diferenciais}
+\subtitle[MAE127 Equações Diferenciais]{MAE 127 - Semestre 2026/2}
+\author{Prof. Ricardo M. S. Rosa}
+\date{29/set/2026}
+\note{\underline{Obs}: Sejam claros nas suas repostas e façam as devidas justificativas. Boa sorte!}
+
 %%FIM%%
 
 %%VARIAVEIS%%
 # Este bloco é código Julia executado para CADA aluno (com semente própria).
 # Use rand(...) à vontade: as provas são reprodutíveis por aluno.
-
-cabecalho = "\\noindent MAE127 Equações Diferenciais - P1 \\hfill Data: 29/set/2026 Versão: $(versao)"
 
 # Questão 1
 
@@ -96,20 +101,7 @@ push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longright
 
 %%FIM%%
 
-\begin{center}
-  {\Large \textbf{Segunda Prova de Equações Diferenciais}} \medskip 
-
-  {\large MAE 127 - Semestre 2026/2 - Prof. Ricardo M. S. Rosa} \medskip
-\end{center}
-
-\noindent Nome: \textbf{<<linha(nome, "9.2cm")>>} \hfill Matrícula: \textbf{<<linha(matricula, "3cm")>>}\\[0.4em]
-\noindent Assinatura: \underline{\hspace{7.6cm}} \hfill Data: 29/set/2026 Versão: <<versao>>
-
-\bigskip
-
-\noindent \underline{Obs}: Sejam claros nas suas repostas e façam as devidas justificativas. Boa sorte!
-
-\bigskip
+\maketitle
 
 \tabeladepontuacao
 
@@ -117,8 +109,7 @@ push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longright
 
 \setcounter{numquestao}{0}
 
-\newpage 
-<<cabecalho>>
+\newpage
 
 \questao (3 pontos) Considere a equação diferencial
   \[ \frac{\mathrm{d}y}{\mathrm{d}x} = <<eq_q1>>.
@@ -131,7 +122,6 @@ push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longright
 \resposta{<<resposta_q1>>}
 
 \newpage
-<<cabecalho>>
 
 \questao (3 pontos) Considere a equação diferencial
     \[
@@ -148,7 +138,6 @@ push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longright
 \resposta{<<resposta_q2>>}
 
 \newpage
-<<cabecalho>>
 
 \questao (2 ponto) Considere a equação diferencial
     \[  
@@ -162,7 +151,6 @@ push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longright
 \resposta{<<resposta_q3>>}
 
 \newpage
-<<cabecalho>>
 
 \questao (2 pontos) Considere a equação diferencial
     \[

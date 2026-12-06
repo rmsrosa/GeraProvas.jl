@@ -1,7 +1,6 @@
 %%CONFIG%%
 # Parâmetros lidos pelo pacote. No REPL:
 #     using GeraProvas; gera_provas("prova_exemplo.jlx")
-titulo     = "Prova de Matemática"
 alunos     = "alunos.csv"
 num_extras = 2
 compilar   = false
@@ -11,14 +10,20 @@ compilar   = false
 % Pacotes/macros extras usados pela sua prova.
 % \questao, \resposta e \tabeladepontuacao já vêm do pacote; defina os seus
 % aqui só se quiser outra aparência.
+
+% Os dados da prova. O [curto] vai para o cabeçalho das páginas seguintes e
+% serve de título do gabarito.
+\title[Prova de Mat.]{Prova de Matemática}
+\subtitle{Turma A - 2026/2}
+\author{Prof. Fulano}
+\date{15/mar/2026}
+\note{\underline{Obs}: Mostre as contas. Boa prova!}
 %%FIM%%
 
 %%VARIAVEIS%%
 # Este bloco é código Julia executado para CADA aluno (com semente própria).
 # Use rand(...) à vontade: as provas são reprodutíveis.
 
-nome_disp      = isempty(nome)      ? raw"\underline{\hspace{8cm}}" : nome
-matricula_disp = isempty(matricula) ? raw"\underline{\hspace{3cm}}" : matricula
 
 a = rand(2:9)
 b = rand(2:9)
@@ -45,14 +50,7 @@ push!(gabarito, "Q3" => num(total))
 push!(gabarito, "Q4" => "\$x = $(num_math(-d // c))\$")
 %%FIM%%
 
-\begin{center}
-  {\Large\textbf{Prova de Matemática}}\\[0.3em]
-  Versão <<versao>>
-\end{center}
-
-\noindent Aluno(a): \textbf{<<nome_disp>>} \hfill Matrícula: <<matricula_disp>>\\[0.4em]
-\hrule
-\vspace{1.2em}
+\maketitle
 
 \tabeladepontuacao
 

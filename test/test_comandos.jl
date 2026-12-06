@@ -116,3 +116,88 @@ end
                                         largura_pontuacao = "3cm").saida, String))
     end
 end
+
+@testset "_titulo_do_modelo" begin
+    f = GeraProvas._titulo_do_modelo
+    @test f("\\title[P2]{Segunda Prova}") == "P2"          # o curto tem prioridade
+    @test f("\\title{Segunda Prova}") == "Segunda Prova"   # sem curto, o longo
+    @test f("\\title  [ P2 ]{x}") == "P2"                  # tolera espaços
+    @test f("") == ""
+    @test f("\\author{Fulano}") == ""
+    # chaves aninhadas no título longo
+    @test f("\\title{Prova \\textbf{de} ED}") == "Prova \\textbf{de} ED"
+end
+
+@testset "abertura programática" begin
+    mktempdir() do d
+        p = joinpath(d, "m.jlx")
+        write(p, """
+        %%PREAMBULO%%
+        \\title[P2]{Segunda Prova de ED}
+        \\subtitle[MAE127]{MAE 127 - 2026/2}
+        \\author{Prof. Fulano}
+        \\date{29/set/2026}
+        \\note{Boa sorte!}
+        %%FIM%%
+        \\maketitle
+        \\questao x
+        """)
+        r = gera_provas(p; alunos = [Aluno("Ana", "123")], compilar = false)
+        tex = read(r.saida, String)
+
+        # os dados do aluno chegam ao LaTeX por \setaluno, um por prova
+        @test occursin("\\setaluno{Ana}{123}{1001}", tex)
+        @test count("\\setaluno{", split(tex, "\\begin{document}")[2]) == 1
+
+        # \title redefinido para aceitar [curto]; \subtitle criado; \note criado
+        @test occursin("\\renewcommand{\\title}[2][]", tex)
+        @test occursin("\\newcommand{\\subtitle}[2][]", tex)
+        @test occursin("\\newcommand{\\note}[1]", tex)
+        # \author e \date NÃO são redefinidos: o \maketitle lê \@author e \@date
+        @test !occursin("\\renewcommand{\\author}", tex)
+        @test !occursin("\\renewcommand{\\date}", tex)
+        @test occursin("\\@author", tex) && occursin("\\@date", tex)
+
+        # o bloco vem ANTES do preâmbulo do modelo, senão \title[...] quebraria
+        @test findfirst("renewcommand{\\title}", tex).start <
+              findfirst("\\title[P2]", tex).start
+
+        # cabeçalho automático: a capa sem, as demais com
+        @test occursin("\\thispagestyle{empty}", tex)
+        @test occursin("\\fancyhead[L]", tex) && occursin("\\fancyhead[R]", tex)
+        @test occursin("\\usepackage{fancyhdr}", tex)
+
+        # o título do gabarito saiu do \title[curto]
+        @test occursin("Gabarito --- P2", read(r.saida_gabarito, String))
+    end
+end
+
+@testset "título do gabarito: config vence a dedução" begin
+    mktempdir() do d
+        p = joinpath(d, "m.jlx")
+        write(p, "%%PREAMBULO%%\n\\title[Curto]{Longo}\n%%FIM%%\ncorpo\n")
+        # sem titulo no CONFIG nem na keyword: deduz do \title[...]
+        @test occursin("Gabarito --- Curto",
+                       read(gera_provas(p; num_extras = 1, compilar = false).saida_gabarito, String))
+        # keyword explícita vence
+        @test occursin("Gabarito --- Outro",
+                       read(gera_provas(p; num_extras = 1, compilar = false,
+                                        titulo = "Outro").saida_gabarito, String))
+        # sem \title nenhum, cai no padrão
+        p2 = joinpath(d, "n.jlx"); write(p2, "corpo\n")
+        @test occursin("Gabarito --- Prova",
+                       read(gera_provas(p2; num_extras = 1, compilar = false).saida_gabarito, String))
+    end
+end
+
+@testset "modelo antigo, sem \\maketitle, segue funcionando" begin
+    mktempdir() do d
+        p = joinpath(d, "m.jlx")
+        write(p, "%%VARIAVEIS%%\nx = 1\n%%FIM%%\nNome: <<nome>>\ncorpo <<x>>\n")
+        tex = read(gera_provas(p; alunos = [Aluno("Ana")], compilar = false).saida, String)
+        @test occursin("Nome: Ana", tex)
+        # sem \maketitle, \pagestyle continua empty: nada de cabeçalho surpresa
+        @test occursin("\\pagestyle{empty}", tex)
+        @test !occursin("\\pagestyle{fancy}\n", tex)
+    end
+end

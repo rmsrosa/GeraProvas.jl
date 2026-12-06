@@ -118,7 +118,7 @@ function _gera_provas(modelo::ModeloProva;
     alunos = nothing,
     alunos_path::AbstractString = "",            # compat
     num_extras::Integer = 0,
-    titulo::AbstractString = "Prova",
+    titulo::AbstractString = "",     # vazio: deduz do \title do modelo
     # `respostas` vem antes de `saida` porque o nome padrão depende dele.
     respostas::Bool = false,
     dir_saida::AbstractString = dirname(abspath(modelo.caminho)),
@@ -141,6 +141,13 @@ function _gera_provas(modelo::ModeloProva;
     num_extras > 0 && append!(lista, fill(Aluno("", ""), num_extras))
     isempty(lista) && throw(ErroModelo(
         "nenhum aluno para gerar. Informe `alunos` (arquivo ou vetor) e/ou `num_extras`."))
+
+    # O título do gabarito, se não vier do %%CONFIG%%, sai do \title do modelo:
+    # o texto curto entre colchetes, ou o longo se não houver curto.
+    titulo_gab = !isempty(strip(titulo)) ? String(titulo) :
+                 let t = _titulo_do_modelo(modelo.preambulo)
+                     isempty(t) ? "Prova" : t
+                 end
 
     isempty(strip(modelo.corpo)) && throw(ErroModelo(
         "o corpo do modelo $(modelo.caminho) está vazio — falta um %%FIM%% " *
@@ -170,7 +177,10 @@ function _gera_provas(modelo::ModeloProva;
                  (isempty(aluno.matricula) ? "" : " ($(aluno.matricula))") * " -> " *
                  (isempty(gab) ? "(sem respostas)" :
                   join(["$k: $v" for (k, v) in gab], " | ")))
-        push!(corpos, coment * "\n" * corpo_i)
+        # Dados do aluno para o \maketitle e para o cabeçalho das páginas.
+        esc = escapar_nomes ? escape_latex : string
+        dados = "\\setaluno{$(esc(aluno.nome))}{$(esc(aluno.matricula))}{$ver}"
+        push!(corpos, coment * "\n" * dados * "\n" * corpo_i)
     end
 
     # ---- escrita -------------------------------------------------------------
@@ -194,7 +204,7 @@ function _gera_provas(modelo::ModeloProva;
                 join(corpos, "\n\\newpage\n") *
                 "\n\\end{document}\n"
     write(out_provas, documento)
-    write(out_gabarito, _doc_gabarito(gabaritos, titulo, idioma))
+    write(out_gabarito, _doc_gabarito(gabaritos, titulo_gab, idioma))
 
     n = length(lista)
     nomeados = count(a -> !anonimo(a), lista)
