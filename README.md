@@ -183,6 +183,48 @@ Qualquer keyword passada a `gera_provas` **tem prioridade** sobre o `%%CONFIG%%`
 
 ---
 
+## A abertura da prova, sem escrever LaTeX
+
+Declare os dados no `%%PREAMBULO%%` e peça a abertura com `\maketitle`:
+
+```latex
+%%PREAMBULO%%
+\title[Prova no. 2 ED]{Segunda Prova de Equações Diferenciais}
+\subtitle[MAE127 Equações Diferenciais]{MAE 127 - Semestre 2026/2}
+\author{Prof. Ricardo M. S. Rosa}
+\date{29/set/2026}
+\note{\underline{Obs}: Sejam claros nas suas repostas. Boa sorte!}
+%%FIM%%
+
+\maketitle
+```
+
+Isso monta o título, o subtítulo com o autor, a data, a versão, as linhas de
+nome, matrícula e assinatura — preenchidas por aluno — e o recado do `\note`.
+
+O texto entre colchetes é a **versão curta**, e ela serve a duas coisas:
+
+- vai para o **cabeçalho automático**, que aparece sozinho da segunda página em
+  diante de cada prova (a capa não leva cabeçalho). Não é mais preciso repetir
+  um `<<cabecalho>>` depois de cada `\newpage`;
+- vira o **título do gabarito**, então o `titulo` do `%%CONFIG%%` deixa de ser
+  necessário. Se você informar `titulo` assim mesmo, ele tem prioridade.
+
+Para outro arranjo de cabeçalho, redefina no seu preâmbulo:
+
+```latex
+\renewcommand{\cabecalhoesquerda}{\gpsubtitulocurto}
+\renewcommand{\cabecalhodireita}{Versão \gpversao}
+```
+
+> `\author` e `\date` são os do próprio LaTeX e não são tocados — o
+> `\maketitle` apenas lê o que eles guardam. Já `\title` **precisa** ser
+> redefinido, porque o do `article` não aceita o `[curto]`: ele engole o `[`
+> como argumento e imprime o resto como texto. E `\subtitle` não existe no
+> `article`, então é criado aqui.
+
+---
+
 ## Comandos LaTeX que já vêm prontos
 
 Três comandos são definidos pelo pacote, então o modelo não precisa declará-los:
@@ -192,6 +234,7 @@ Três comandos são definidos pelo pacote, então o modelo não precisa declará
 | `\questao` | abre uma questão numerada: `1.ª Questão:`, `2.ª Questão:`, ... |
 | `\resposta{...}` | a resolução, em cinza — é ela que `respostas = false` apaga |
 | `\tabeladepontuacao` | a tabela de lançamento de pontos, com uma coluna por questão |
+| `\maketitle` | a abertura da prova (ver a seção acima) |
 
 ```latex
 \tabeladepontuacao
@@ -369,7 +412,7 @@ O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
 |---|---|---|
 | `alunos` | — | caminho de arquivo, ou vetor de nomes / tuplas / `Aluno` |
 | `num_extras` | `0` | provas em branco acrescentadas ao fim |
-| `titulo` | `"Prova"` | título do gabarito |
+| `titulo` | do `\title[...]` | título do gabarito; vazio deduz do modelo |
 | `respostas` | `false` | `true` mantém os `\resposta{...}` e grava em `<radical>_respostas.tex` |
 | `saida`, `saida_gabarito` | `<radical>_questoes.tex`, `<radical>_gabarito.tex` | nomes de saída |
 | `dir_saida` | pasta do modelo | onde escrever |

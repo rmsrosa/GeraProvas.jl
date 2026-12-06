@@ -187,11 +187,15 @@ function _preambulo(user_preamble::AbstractString, idioma::AbstractString;
         raw"\usepackage[shortlabels]{enumitem}",
         raw"\usepackage{multicol}",
         raw"\usepackage{xcolor}",          # usado pelo \resposta padrão
+        raw"\usepackage{fancyhdr}",        # usado pelo cabeçalho automático
         raw"\usepackage{geometry}",
         raw"\geometry{margin=2.5cm}",
         raw"\pagestyle{empty}",
     ])
     doc = join(linhas, "\n") * "\n"
+    # Antes do preâmbulo do modelo, para que ele possa chamar \title[...]{...}
+    # e, se quiser, redefinir o \maketitle depois.
+    doc *= _comandos_antes()
     if !isempty(strip(user_preamble))
         doc *= "% ==== preâmbulo vindo do modelo ====\n" * user_preamble * "\n"
     end
