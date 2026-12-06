@@ -15,11 +15,8 @@ compilar    = true
 \usepackage{xcolor}
 \usepackage[shortlabels]{enumitem}
 
-\newcounter{numquestao}
-\newcommand{\questao}{\addtocounter{numquestao}{1} \ \\ \noindent
-            {\bf {\boldmath $\thenumquestao.\!\!^a$} Quest\~ao: }}
-\newcommand{\resposta}[1]{\bigskip \noindent \textcolor{gray}{\underline{Resposta:} #1}\medskip}
-%\renewcommand{\resposta}[1]{}
+% \questao, \resposta e \tabeladecorrecao vêm do pacote. Defina os seus aqui
+% só se quiser outra aparência: o que o modelo define tem prioridade.
 
 %%FIM%%
 
@@ -114,16 +111,7 @@ push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longright
 
 \bigskip
 
-\begin{tabular}{|c|c|}
-  \hline Question & Points \\ \hline
-  Q1 & \\ \hline
-  Q2 & \\ \hline
-  Q3 & \\ \hline
-  Q4 & \\ \hline
-  Total & \\ \hline
-\end{tabular}
-
-\bigskip
+\tabeladecorrecao
 
 \centerline{\textbf{Rascunho}}
 

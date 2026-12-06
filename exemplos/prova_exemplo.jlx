@@ -9,8 +9,8 @@ compilar   = false
 
 %%PREAMBULO%%
 % Pacotes/macros extras usados pela sua prova.
-\usepackage{xcolor}
-\newcommand{\resposta}[1]{\bigskip\noindent\textcolor{gray}{\underline{Resposta:} #1}\medskip}
+% \questao, \resposta e \tabeladecorrecao já vêm do pacote; defina os seus
+% aqui só se quiser outra aparência.
 %%FIM%%
 
 %%VARIAVEIS%%
@@ -54,21 +54,23 @@ push!(gabarito, "Q4" => "\$x = $(num_math(-d // c))\$")
 \hrule
 \vspace{1.2em}
 
-\textbf{Questão 1.} (Dissertativa) Calcule o valor de $<<a>> + <<b>>$.
+\tabeladecorrecao
+
+\questao (Dissertativa) Calcule o valor de $<<a>> + <<b>>$.
 \resposta{$<<soma>>$}
 
 \vspace{2cm}
 
-\textbf{Questão 2.} (Múltipla escolha) Assinale a alternativa que representa o valor de $<<a>> + <<b>>$:
+\questao (Múltipla escolha) Assinale a alternativa que representa o valor de $<<a>> + <<b>>$:
 <<mc.latex>>
 \resposta{letra (<<mc.letra>>)}
 
 \vspace{0.8em}
-\textbf{Questão 3.} (Dissertativa) Um produto custa R\$~<<num(preco)>> a unidade.
+\questao (Dissertativa) Um produto custa R\$~<<num(preco)>> a unidade.
 Qual é o valor total da compra de <<qtd>> unidades?
 \resposta{R\$~<<num(total)>>}
 
 \vspace{2cm}
 
-\textbf{Questão 4.} Resolva $<<eq>> = 0$.
+\questao Resolva $<<eq>> = 0$.
 \resposta{$x = <<num_math(-d//c)>>$}

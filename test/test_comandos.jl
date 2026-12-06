@@ -1,0 +1,118 @@
+@testset "_conta_questoes" begin
+    @test GeraProvas._conta_questoes("") == 0
+    @test GeraProvas._conta_questoes("\\questao a \\questao b") == 2
+    @test GeraProvas._conta_questoes("\\questao\n\\questao\n\\questao") == 3
+    # não confunde com um comando de nome parecido
+    @test GeraProvas._conta_questoes("\\questaozinha") == 0
+    @test GeraProvas._conta_questoes("\\questaoX \\questao") == 1
+    # uma chave logo depois ainda é o comando
+    @test GeraProvas._conta_questoes("\\questao{} x") == 1
+end
+
+@testset "_def_tabela_correcao" begin
+    t3 = GeraProvas._def_tabela_correcao(3)
+    @test occursin("{|c|c|c|c|c|}", t3)            # rótulo + 3 questões + total
+    @test occursin("Questão & Q1 & Q2 & Q3 & Total", t3)
+    @test count("\\hspace{#1}", t3) == 12          # 3 linhas × (3 + 1) células
+    @test occursin("[1][1.5cm]", t3)               # largura padrão, sobrescritível
+    @test occursin("\\vspace{1cm}", t3)
+
+    t1 = GeraProvas._def_tabela_correcao(1)
+    @test occursin("{|c|c|c|}", t1)
+    @test occursin("Questão & Q1 & Total", t1)
+
+    # largura configurável
+    @test occursin("[1][2cm]", GeraProvas._def_tabela_correcao(2; largura = "2cm"))
+
+    # sem questão nenhuma o comando existe, mas não produz nada
+    t0 = GeraProvas._def_tabela_correcao(0)
+    @test occursin("\\providecommand{\\tabeladecorrecao}", t0)
+    @test !occursin("tabular", t0)
+end
+
+@testset "comandos do pacote no preâmbulo" begin
+    p = GeraProvas._preambulo("", "brazil"; n_questoes = 2)
+    # os três vêm com \providecommand: o modelo pode definir os seus
+    for cmd in ("\\providecommand{\\questao}", "\\providecommand{\\resposta}",
+                "\\providecommand{\\tabeladecorrecao}")
+        @test occursin(cmd, p)
+    end
+    @test occursin("\\@ifundefined{c@numquestao}", p)   # contador só se faltar
+    @test occursin("\\usepackage{xcolor}", p)           # o \resposta padrão usa cor
+
+    # vêm DEPOIS do preâmbulo do modelo, senão o \providecommand não veria o
+    # que o modelo definiu
+    p2 = GeraProvas._preambulo("\\usepackage{tasks}", "brazil"; n_questoes = 1)
+    @test findfirst("usepackage{tasks}", p2).start <
+          findfirst("providecommand{\\questao}", p2).start
+
+    # respostas = false desliga depois de garantir que \resposta existe
+    p3 = GeraProvas._preambulo("", "brazil"; respostas = false, n_questoes = 1)
+    @test findfirst("providecommand{\\resposta}", p3).start <
+          findfirst("renewcommand{\\resposta}[1]{}", p3).start
+end
+
+@testset "modelo sem definir nada usa os comandos do pacote" begin
+    mktempdir() do d
+        p = joinpath(d, "m.jlx")
+        write(p, """
+        %%VARIAVEIS%%
+        a = 7
+        %%FIM%%
+        \\tabeladecorrecao
+        \\questao Quanto é \$<<a>>\$?
+        \\resposta{\$<<a>>\$}
+        \\questao E de novo?
+        \\resposta{\$<<a>>\$}
+        """)
+        r = gera_provas(p; num_extras = 1, compilar = false)
+        tex = read(r.saida, String)
+        # duas questões contadas => duas colunas Q mais o total
+        @test occursin("Questão & Q1 & Q2 & Total", tex)
+        @test occursin("{|c|c|c|c|}", tex)
+        @test occursin("\\providecommand{\\questao}", tex)
+        @test occursin("\\providecommand{\\resposta}", tex)
+
+        # na via do professor o \resposta também está definido: antes disto o
+        # documento quebrava com "Undefined control sequence"
+        rp = gera_provas(p; num_extras = 1, respostas = true, compilar = false)
+        @test occursin("\\providecommand{\\resposta}", read(rp.saida, String))
+        @test !occursin("\\renewcommand{\\resposta}[1]{}", read(rp.saida, String))
+    end
+end
+
+@testset "o modelo pode sobrescrever os comandos" begin
+    mktempdir() do d
+        p = joinpath(d, "m.jlx")
+        write(p, """
+        %%PREAMBULO%%
+        \\newcounter{numquestao}
+        \\newcommand{\\questao}{MINHA QUESTAO}
+        %%FIM%%
+        \\questao x
+        """)
+        tex = read(gera_provas(p; num_extras = 1, compilar = false).saida, String)
+        @test occursin("\\newcommand{\\questao}{MINHA QUESTAO}", tex)
+        # o do pacote continua presente, mas como providecommand não tem efeito
+        @test occursin("\\providecommand{\\questao}", tex)
+        @test findfirst("newcommand{\\questao}", tex).start <
+              findfirst("providecommand{\\questao}", tex).start
+    end
+end
+
+@testset "largura_correcao chega do %%CONFIG%% e da keyword" begin
+    mktempdir() do d
+        p = joinpath(d, "m.jlx")
+        write(p, """
+        %%CONFIG%%
+        largura_correcao = "2.5cm"
+        compilar = false
+        %%FIM%%
+        \\questao x
+        """)
+        @test occursin("[1][2.5cm]", read(gera_provas(p; num_extras = 1).saida, String))
+        @test occursin("[1][3cm]",
+                       read(gera_provas(p; num_extras = 1,
+                                        largura_correcao = "3cm").saida, String))
+    end
+end

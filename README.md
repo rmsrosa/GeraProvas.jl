@@ -183,6 +183,48 @@ Qualquer keyword passada a `gera_provas` **tem prioridade** sobre o `%%CONFIG%%`
 
 ---
 
+## Comandos LaTeX que já vêm prontos
+
+Três comandos são definidos pelo pacote, então o modelo não precisa declará-los:
+
+| Comando | O que faz |
+|---|---|
+| `\questao` | abre uma questão numerada: `1.ª Questão:`, `2.ª Questão:`, ... |
+| `\resposta{...}` | a resolução, em cinza — é ela que `respostas = false` apaga |
+| `\tabeladecorrecao` | a tabela de lançamento de pontos, com uma coluna por questão |
+
+```latex
+\tabeladecorrecao
+
+\questao Calcule $<<a>> + <<b>>$.
+\resposta{$<<a+b>>$}
+
+\questao E $<<a>> \times <<b>>$?
+\resposta{$<<a*b>>$}
+```
+
+Eles entram **depois** do seu `%%PREAMBULO%%` e com `\providecommand`, então um
+modelo que define o seu próprio `\questao` ou `\resposta` continua mandando —
+nada quebra em modelos antigos.
+
+### A tabela de correção se dimensiona sozinha
+
+Antes de montar o documento, o pacote conta os `\questao` do corpo. É por isso
+que `\tabeladecorrecao` pode ficar na **capa**, antes da primeira questão, e
+ainda assim sair com o número certo de colunas. Com quatro questões:
+
+```latex
+\begin{tabular}{|c|c|c|c|c|c|}
+    \hline Questão & Q1 & Q2 & Q3 & Q4 & Total \\ \hline
+    ...
+```
+
+As células têm 1,5 cm por padrão. Para mudar, use o argumento opcional no
+modelo — `\tabeladecorrecao[2cm]` — ou a keyword `largura_correcao`, que também
+vale no `%%CONFIG%%`.
+
+---
+
 ## `t"..."` — expressões com coeficientes aleatórios
 
 O problema clássico de gerar questões com números sorteados é a aritmética de
@@ -331,6 +373,7 @@ O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
 | `respostas` | `false` | `true` mantém os `\resposta{...}` e grava em `<radical>_respostas.tex` |
 | `saida`, `saida_gabarito` | `<radical>_questoes.tex`, `<radical>_gabarito.tex` | nomes de saída |
 | `dir_saida` | pasta do modelo | onde escrever |
+| `largura_correcao` | `"1.5cm"` | largura das células da `\tabeladecorrecao` |
 | `idioma` | `"brazil"` | idioma do babel (`"portuges"` ou `""` se faltar o pacote) |
 | `seed` | `20250101` | semente global |
 | `modo_seed` | `:por_aluno` | ou `:sequencial` |
