@@ -21,8 +21,13 @@
 const _COMANDOS_ANTES = raw"""
 % ==== GeraProvas: dados da prova e abertura ====
 \makeatletter
-\providecommand{\@title}{}
-\providecommand{\@author}{}
+% \@title e \@author NAO sao vazios por padrao: o article os define com uma
+% mensagem de erro dentro ("No \author given"). Com \providecommand eles
+% continuariam assim, a comparacao com vazio falharia e o subtitulo sairia com
+% um hifen solto no fim. Um \gdef simples resolve, e o \title/\author do modelo
+% sobrescreve depois. \@date fica como esta, que ja vale \today.
+\gdef\@title{}
+\gdef\@author{}
 \providecommand{\@date}{\today}
 
 \def\gpvazio{}
@@ -58,8 +63,26 @@ const _COMANDOS_ANTES = raw"""
   \gpsubtitulocurto
   \ifx\gpsubtitulocurto\gpvazio\else\ifx\gptitulocurto\gpvazio\else\ - \fi\fi
   \gptitulocurto}
+% Numeracao por PROVA, nao do documento: cada prova recomeca em 1/N. O gerador
+% emite \gpfimprova ao fim de cada uma; com os dois \label, N sai da diferenca.
+% Precisa de duas passadas do LaTeX, que o latexmk ja faz.
+\newcounter{gpprova}
+\newcommand{\gppaginicio}{\getpagerefnumber{gpini\arabic{gpprova}}}
+\newcommand{\gppagfim}{\getpagerefnumber{gpfim\arabic{gpprova}}}
+\newcommand{\gpnumpagina}{\number\numexpr\value{page}-\gppaginicio+1\relax}
+\newcommand{\gptotpaginas}{\number\numexpr\gppagfim-\gppaginicio+1\relax}
+\newcommand{\gppaginacao}{\gpnumpagina/\gptotpaginas}
+\newcommand{\gpfimprova}{\label{gpfim\arabic{gpprova}}}
+
 \newcommand{\cabecalhodireita}{%
-  \@date\ifx\gpversao\gpvazio\else\ - Versão: \gpversao\fi}
+  \@date\ifx\gpversao\gpvazio\else\ - Versão: \gpversao\fi\ - \gppaginacao}
+
+% A capa nao leva cabecalho, mas leva a paginacao centrada no rodape.
+\fancypagestyle{gpcapa}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\gppaginacao}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}}
 
 \fancyhf{}
 \fancyhead[L]{\cabecalhoesquerda}
@@ -69,7 +92,8 @@ const _COMANDOS_ANTES = raw"""
 
 % A capa não leva cabeçalho; as páginas seguintes, sim.
 \renewcommand{\maketitle}{%
-  \pagestyle{fancy}\thispagestyle{empty}%
+  \pagestyle{fancy}\stepcounter{gpprova}\thispagestyle{gpcapa}%
+  \label{gpini\arabic{gpprova}}%
   \begin{center}
     {\Large \textbf{\@title}} \medskip
 
@@ -88,7 +112,7 @@ const _COMANDOS_ANTES = raw"""
   \noindent Assinatura: \underline{\hspace{\dimexpr\linewidth-2.6cm\relax}}
   \ifx\gpnote\gpvazio\else
 
-  \medskip\noindent \gpnote
+  \bigskip\noindent \gpnote
   \fi
   \bigskip
 }

@@ -180,7 +180,9 @@ function _gera_provas(modelo::ModeloProva;
         # Dados do aluno para o \maketitle e para o cabeçalho das páginas.
         esc = escapar_nomes ? escape_latex : string
         dados = "\\setaluno{$(esc(aluno.nome))}{$(esc(aluno.matricula))}{$ver}"
-        push!(corpos, coment * "\n" * dados * "\n" * corpo_i)
+        # O \gpfimprova marca a última página desta prova, para a paginação
+        # "k/N" saber onde ela termina.
+        push!(corpos, coment * "\n" * dados * "\n" * corpo_i * "\n\\gpfimprova")
     end
 
     # ---- escrita -------------------------------------------------------------
