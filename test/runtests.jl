@@ -9,4 +9,5 @@ using Test
     include("test_modelo.jl")
     include("test_integracao.jl")
     include("test_readme.jl")
+    include("test_compilacao.jl")
 end

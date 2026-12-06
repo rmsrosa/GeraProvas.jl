@@ -26,3 +26,36 @@ jobs:
       - uses: julia-actions/cache@v2
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+
+  # Job à parte, uma vez só: sem LaTeX o test_compilacao.jl se ignora sozinho,
+  # então os jobs acima continuam rápidos e aqui os .tex viram PDF de verdade.
+  compilacao:
+    name: Compilação LaTeX
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instala um TeX mínimo
+        # A lista saiu de consultar qual pacote fornece cada .sty que os
+        # modelos usam, não de chute:
+        #   texlive-latex-base        article, geometry, fancyhdr, refcount,
+        #                             multicol, amsmath
+        #   texlive-latex-recommended xcolor
+        #   texlive-latex-extra       enumitem, tasks
+        #   texlive-lang-portuguese   babel brazil
+        #   poppler-utils             pdftotext/pdfinfo, usados pelos testes
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-lang-portuguese \
+            latexmk \
+            poppler-utils
+          latexmk --version
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1'
+      - uses: julia-actions/cache@v2
+      - uses: julia-actions/julia-buildpkg@v1
+      - uses: julia-actions/julia-runtest@v1

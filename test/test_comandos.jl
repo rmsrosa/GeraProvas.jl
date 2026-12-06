@@ -226,8 +226,11 @@ end
     @test occursin("\\fancypagestyle{gpcapa}", p)
     @test occursin("\\fancyfoot[C]{\\gppaginacao}", p)   # capa: centrado embaixo
     @test occursin("\\gppaginacao}", p)
-    # o cabeçalho das demais páginas termina com a paginação
-    @test occursin("\\ - \\gppaginacao}", p)
+    # a paginação fica numa LINHA PRÓPRIA acima do cabeçalho, na margem,
+    # e não grudada no texto do cabeçalho
+    @test occursin("\\fancyhead[R]{\\gppaginacao\\\\", p)
+    @test !occursin("Versão: \\gpversao\\fi\\ - \\gppaginacao", p)
+    @test occursin("\\setlength{\\headheight}{28pt}", p)   # duas linhas cabem
     # a contagem é POR PROVA: o contador avança e a primeira página é marcada
     @test occursin("\\stepcounter{gpprova}", p)
     @test occursin("\\label{gpini\\arabic{gpprova}}", p)
