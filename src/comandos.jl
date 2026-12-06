@@ -10,7 +10,7 @@
     _conta_questoes(corpo) -> Int
 
 Conta os `\\questao` de um corpo já montado. É a "passada inicial" que permite
-à tabela de correção saber quantas colunas ter, mesmo quando ela aparece na
+à tabela de pontuação saber quantas colunas ter, mesmo quando ela aparece na
 capa, antes da primeira questão.
 
 O `(?![A-Za-z])` evita contar um `\\questaozinha` da vida como `\\questao`.
@@ -32,19 +32,19 @@ const _DEF_RESPOSTA =
     raw"\textcolor{gray}{\underline{Resposta:} #1}\medskip}"
 
 """
-    _def_tabela_correcao(n; largura="1.5cm") -> String
+    _def_tabela_pontuacao(n; largura="1.5cm") -> String
 
-Define `\\tabeladecorrecao`, a tabela em que o professor lança os pontos: uma
+Define `\\tabeladepontuacao`, a tabela em que o professor lança os pontos: uma
 coluna por questão mais a do total. `n` vem da contagem dos `\\questao`.
 
 A largura das células é um argumento opcional do comando, então
-`\\tabeladecorrecao` usa o padrão e `\\tabeladecorrecao[2cm]` alarga.
+`\\tabeladepontuacao` usa o padrão e `\\tabeladepontuacao[2cm]` alarga.
 
 Sem questão nenhuma o comando existe, mas não produz nada — assim um modelo
 que o use por engano não quebra a compilação com "undefined control sequence".
 """
-function _def_tabela_correcao(n::Integer; largura::AbstractString = "1.5cm")
-    n < 1 && return "\\providecommand{\\tabeladecorrecao}[1][$largura]{}"
+function _def_tabela_pontuacao(n::Integer; largura::AbstractString = "1.5cm")
+    n < 1 && return "\\providecommand{\\tabeladepontuacao}[1][$largura]{}"
 
     colunas = "|" * repeat("c|", n + 2)          # rótulo + n questões + total
     cabecalho = "\\hline Questão & " *
@@ -53,7 +53,7 @@ function _def_tabela_correcao(n::Integer; largura::AbstractString = "1.5cm")
     linha(rotulo, fim) = "        $rotulo & $celulas \\\\$fim"
 
     return """
-    \\providecommand{\\tabeladecorrecao}[1][$largura]{%
+    \\providecommand{\\tabeladepontuacao}[1][$largura]{%
     \\begin{center}
         \\begin{tabular}{$colunas}
             $cabecalho
@@ -67,14 +67,14 @@ function _def_tabela_correcao(n::Integer; largura::AbstractString = "1.5cm")
 end
 
 """
-    _comandos_latex(n_questoes; largura_correcao="1.5cm") -> String
+    _comandos_latex(n_questoes; largura_pontuacao="1.5cm") -> String
 
 O bloco inteiro que entra no preâmbulo depois do preâmbulo do modelo.
 """
-function _comandos_latex(n_questoes::Integer; largura_correcao::AbstractString = "1.5cm")
+function _comandos_latex(n_questoes::Integer; largura_pontuacao::AbstractString = "1.5cm")
     return "% ==== comandos do GeraProvas (o modelo pode definir os seus) ====\n" *
            _DEF_CONTADOR * "\n" *
            _DEF_QUESTAO * "\n" *
            _DEF_RESPOSTA * "\n" *
-           _def_tabela_correcao(n_questoes; largura = largura_correcao) * "\n"
+           _def_tabela_pontuacao(n_questoes; largura = largura_pontuacao) * "\n"
 end

@@ -9,7 +9,7 @@ compilar   = false
 
 %%PREAMBULO%%
 % Pacotes/macros extras usados pela sua prova.
-% \questao, \resposta e \tabeladecorrecao já vêm do pacote; defina os seus
+% \questao, \resposta e \tabeladepontuacao já vêm do pacote; defina os seus
 % aqui só se quiser outra aparência.
 %%FIM%%
 
@@ -54,7 +54,7 @@ push!(gabarito, "Q4" => "\$x = $(num_math(-d // c))\$")
 \hrule
 \vspace{1.2em}
 
-\tabeladecorrecao
+\tabeladepontuacao
 
 \questao (Dissertativa) Calcule o valor de $<<a>> + <<b>>$.
 \resposta{$<<soma>>$}

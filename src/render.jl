@@ -173,7 +173,7 @@ end
 function _preambulo(user_preamble::AbstractString, idioma::AbstractString;
                     respostas::Bool = true,
                     n_questoes::Integer = 0,
-                    largura_correcao::AbstractString = "1.5cm")
+                    largura_pontuacao::AbstractString = "1.5cm")
     linhas = String[
         raw"\documentclass[11pt,a4paper]{article}",
         raw"\usepackage[T1]{fontenc}",
@@ -197,7 +197,7 @@ function _preambulo(user_preamble::AbstractString, idioma::AbstractString;
     end
     # Depois do preâmbulo do modelo, e com \providecommand: quem já definiu o
     # seu \questao ou \resposta continua mandando.
-    doc *= _comandos_latex(n_questoes; largura_correcao = largura_correcao)
+    doc *= _comandos_latex(n_questoes; largura_pontuacao = largura_pontuacao)
     if !respostas
         # Apaga as resoluções sem precisar editar o modelo. O \renewcommand é
         # seguro porque o bloco acima garante que \resposta existe.
