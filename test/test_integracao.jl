@@ -41,7 +41,7 @@ escreve_modelo(d, nome = "p.jlx") = (p = joinpath(d, nome); write(p, MODELO_TEST
         gabtex = read(r.saida_gabarito, String)
         @test occursin("Gabarito --- Prova de Teste", gabtex)
         @test occursin("Versão 1001", gabtex)
-        @test all(k -> occursin(k, gabtex), ("Q1 =", "Q2 ="))
+        @test all(k -> occursin(k, gabtex), ("Q1:", "Q2:"))
     end
 end
 
@@ -195,7 +195,7 @@ end
         write(p, "%%VARIAVEIS%%\npush!(gabarito, \"Q1\" => \"linha1\\nlinha2\")\n%%FIM%%\ncorpo\n")
         tex = read(gera_provas(p; num_extras = 1, compilar = false).saida, String)
         # a resposta multilinha foi achatada: o comentário ocupa UMA linha
-        @test occursin("% GABARITO: versão 1001  -> Q1=linha1 linha2", tex)
+        @test occursin("% GABARITO: versão 1001  -> Q1: linha1 linha2", tex)
         @test !occursin("\nlinha2", tex)
     end
 end
@@ -311,7 +311,7 @@ end
         @test gab == Pair{String,Any}["Q1" => "primeira", "Q2" => "segunda"]
         # e o gabarito sai no .tex com as duas entradas
         gabtex = read(r.saida_gabarito, String)
-        @test occursin("Q1 = primeira", gabtex) && occursin("Q2 = segunda", gabtex)
+        @test occursin("Q1: primeira", gabtex) && occursin("Q2: segunda", gabtex)
     end
 end
 

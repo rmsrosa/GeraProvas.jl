@@ -11,7 +11,13 @@
 #    * decimais em pt-BR:  "2.5"         ->  "2{,}5"
 #
 #  Interpolações dentro de chaves `{...}` (expoentes, índices, argumentos de
-#  macros) são tratadas como `:inline`: entram crus, sem lógica de sinal.
+#  macros) são tratadas como `:inline`: o valor entra cru, sem a lógica de
+#  termo -- não some quando é zero. Mas um sinal escrito antes dele se combina
+#  com o sinal do valor, e o coeficiente 1 some se houver um fator depois:
+#
+#      b = -1
+#      t"e^{-<<b>> t}"  ->  "e^{t}"      (e não "e^{--1 t}")
+#      t"x^{<<b>>}"     ->  "x^{-1}"     (sem fator, o valor fica inteiro)
 #
 #      a, b = 2, -4
 #      t"<<2a>> x + <<a*b>> x^2 - <<b>> y"   ->  "4 x - 8 x^2 + 4 y"
@@ -279,6 +285,28 @@ function _pos_termo(antes::AbstractString, eh_primeiro::Bool)
     return c in ('+', '-') || c in _RESET
 end
 
+"""
+    _absorve_sinal(antes) -> (literal, sinal, mostrar_mais)
+
+Separa um `+`/`-` escrito logo antes de uma interpolação **inline** (dentro de
+chaves). Sem isso, `e^{-<<b>>  t}` com `b = -1` imprimiria o sinal do template
+e o do valor lado a lado: `e^{--1 t}`.
+
+`mostrar_mais` diz se o `+` resultante precisa aparecer. Depois de `{` ou de um
+caractere de reinício ele é redundante — em `e^{-<<b>>}` com `b` negativo o que
+se quer é `e^{1}`, não `e^{+1}` —, mas no meio de uma expressão ele é essencial:
+`x^{a-<<n>>}` com `n = -5` é `x^{a+5}`.
+"""
+function _absorve_sinal(antes::AbstractString)
+    p = rstrip(antes)
+    (isempty(p) || !(last(p) in ('+', '-'))) && return (String(antes), '+', false)
+    sinal = last(p)
+    resto = String(chop(p))
+    p2 = rstrip(resto)
+    mostrar = !(isempty(p2) || last(p2) in _RESET || last(p2) == '{')
+    return (resto, sinal, mostrar)
+end
+
 function _build_items(template::AbstractString)
     segs = _parse_t(template)
     idxs = [k for k in eachindex(segs) if segs[k][1] === :interp]
@@ -296,9 +324,14 @@ function _build_items(template::AbstractString)
         # macro); fora delas, só é termo quem está em posição de termo.
         inline = depth[k] > 0 || !_pos_termo(antes, ord == 1)
         if inline
-            push!(items, (:fix, antes))               # o conector, se houver, é literal
-            push!(items, (:inline, segs[k][2]))
-            antes = segs[k+1][2]
+            texto, sinal, mostrar = _absorve_sinal(antes)
+            push!(items, (:fix, texto))
+            # o fator que vem depois serve só para saber se o coeficiente 1 é
+            # redundante: `e^{<<b>> t}` com b = 1 é `e^{t}`, mas `x^{<<b>>}`,
+            # que não tem fator nenhum, continua sendo `x^{1}`
+            fator, resto = _extract_factor(segs[k+1][2])
+            push!(items, (:inline, segs[k][2], sinal, mostrar, fator))
+            antes = resto
         else
             prefixo, sinal = _split_conector(antes)
             push!(items, (:fix, prefixo))
@@ -319,8 +352,20 @@ function _assemble_t(items)
     for it in items
         tag = it[1]
         if tag === :inline
-            v = it[2]
-            print(out, v isa Real ? _latexnum(v) : string(v))   # número cru, sem lógica de termo
+            # valor cru, sem a lógica de termo (nada de sumir quando for zero,
+            # nada de omitir o coeficiente 1) -- mas o sinal escrito antes dele
+            # no template, se houver, se combina com o sinal do valor
+            _, v, sinal, mostrar, fator = it
+            prefixo = if v isa Real
+                s, mag = _sign_mag(v, sinal, !isempty(fator))
+                v = mag
+                s == '-' ? "-" : (mostrar ? "+" : "")
+            else
+                v = string(v)
+                sinal == '-' ? "-" : (mostrar ? "+" : "")
+            end
+            # com o coeficiente omitido, o espaço antes do fator sobraria
+            print(out, prefixo, v, isempty(v) ? lstrip(fator) : fator)
         elseif tag === :term
             _, sgn, v, factor = it
             had_term = true
@@ -383,7 +428,9 @@ macro t_str(template::String)
             _, sgn, exprstr, factor = it
             push!(elems, Expr(:tuple, QuoteNode(:term), sgn, esc(Meta.parse(exprstr)), factor))
         elseif tag === :inline
-            push!(elems, Expr(:tuple, QuoteNode(:inline), esc(Meta.parse(it[2]))))
+            _, exprstr, sinal, mostrar, fator = it
+            push!(elems, Expr(:tuple, QuoteNode(:inline), esc(Meta.parse(exprstr)),
+                              sinal, mostrar, fator))
         else
             push!(elems, Expr(:tuple, QuoteNode(tag), it[2]))
         end

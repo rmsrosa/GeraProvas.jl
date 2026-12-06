@@ -116,6 +116,6 @@ end
     # Piso, não número exato: acrescentar exemplos ao README não quebra o teste,
     # mas perder os que existem, sim. Se você adicionar exemplos e quiser travar
     # o novo patamar, suba este número.
-    @test conferidos >= 9
+    @test conferidos >= 14
     @info "README: $conferidos resultado(s) conferido(s)"
 end
