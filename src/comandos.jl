@@ -75,7 +75,7 @@ const _COMANDOS_ANTES = raw"""
 \newcommand{\gpfimprova}{\label{gpfim\arabic{gpprova}}}
 
 \newcommand{\cabecalhodireita}{%
-  \@date\ifx\gpversao\gpvazio\else\ - Versão: \gpversao\fi\ - \gppaginacao}
+  \@date\ifx\gpversao\gpvazio\else\ - Versão: \gpversao\fi}
 
 % A capa nao leva cabecalho, mas leva a paginacao centrada no rodape.
 \fancypagestyle{gpcapa}{%
@@ -84,11 +84,12 @@ const _COMANDOS_ANTES = raw"""
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0pt}}
 
+% A paginação fica numa linha só dela, acima do cabeçalho, bem na margem.
 \fancyhf{}
-\fancyhead[L]{\cabecalhoesquerda}
-\fancyhead[R]{\cabecalhodireita}
+\fancyhead[L]{\strut\\\cabecalhoesquerda}
+\fancyhead[R]{\gppaginacao\\\cabecalhodireita}
 \renewcommand{\headrulewidth}{0pt}
-\setlength{\headheight}{14pt}
+\setlength{\headheight}{28pt}
 
 % A capa não leva cabeçalho; as páginas seguintes, sim.
 \renewcommand{\maketitle}{%
