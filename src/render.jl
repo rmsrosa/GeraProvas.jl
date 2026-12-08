@@ -228,7 +228,8 @@ function _doc_gabarito(gabaritos, titulo, idioma)
         # LaTeX cru, para poder registrar respostas como "$2\exp(8)$".
         resp = isempty(gab) ?
             "(sem respostas registradas)" :
-            join(["$(escape_latex(k)): $(string(v))" for (k, v) in gab], ";\\quad ")
+            join(["\\textbf{$(escape_latex(k)):} $(string(v))" for (k, v) in gab],
+                 ";\\quad ")
 
         push!(itens, "\\item[Versão $(ver) $(escape_latex(nome_mat_disp))] $resp")
     end

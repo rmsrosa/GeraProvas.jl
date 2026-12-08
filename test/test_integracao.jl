@@ -41,7 +41,7 @@ escreve_modelo(d, nome = "p.jlx") = (p = joinpath(d, nome); write(p, MODELO_TEST
         gabtex = read(r.saida_gabarito, String)
         @test occursin("Gabarito --- Prova de Teste", gabtex)
         @test occursin("Versão 1001", gabtex)
-        @test all(k -> occursin(k, gabtex), ("Q1:", "Q2:"))
+        @test all(k -> occursin(k, gabtex), ("\\textbf{Q1:}", "\\textbf{Q2:}"))
     end
 end
 
@@ -311,7 +311,9 @@ end
         @test gab == Pair{String,Any}["Q1" => "primeira", "Q2" => "segunda"]
         # e o gabarito sai no .tex com as duas entradas
         gabtex = read(r.saida_gabarito, String)
-        @test occursin("Q1: primeira", gabtex) && occursin("Q2: segunda", gabtex)
+        # o rótulo da questão sai em negrito, inclusive os dois pontos
+        @test occursin("\\textbf{Q1:} primeira", gabtex)
+        @test occursin("\\textbf{Q2:} segunda", gabtex)
     end
 end
 
