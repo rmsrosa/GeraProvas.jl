@@ -19,9 +19,14 @@ using Random
     @test mc3.letra == "a"
     @test mc3.indice == 1
 
-    # multicols só aparece com colunas > 1
+    # uma coluna é a lista vertical de sempre
+    @test occursin("\\begin{enumerate}", alternativas(1, 2; colunas = 1).latex)
     @test !occursin("multicols", alternativas(1, 2; colunas = 1).latex)
-    @test occursin("\\begin{multicols}{2}", alternativas(1, 2; colunas = 2).latex)
+    @test !occursin("tabular", alternativas(1, 2; colunas = 1).latex)
+    # multicols agora só sob pedido explícito
+    @test occursin("\\begin{multicols}{2}",
+                   alternativas(1, 2; colunas = 2, preencher = :coluna).latex)
+    @test !occursin("multicols", alternativas(1, 2; colunas = 2).latex)
 
     # reprodutibilidade: mesmo rng, mesmo resultado
     @test alternativas(1, 2, 3, 4; rng = MersenneTwister(42)).latex ==
@@ -44,4 +49,44 @@ end
     # a ordem é sempre a mesma
     @test alternativas_fixas(opc, "uma").latex == alternativas_fixas(opc, "duas").latex
     @test_throws ErrorException alternativas_fixas(opc, "três")
+end
+
+@testset "alternativas — grade preenchida por linha" begin
+    # (a) (b) (c) na primeira linha, (d) (e) (f) na segunda
+    g = alternativas_fixas([5, 6, 7, 8, 9, 10], 7; colunas = 3).latex
+    corpo = split(g, r"\\begin\{tabular\}\{[^\n]*\n")[end]
+    linhas = [strip(l) for l in split(replace(corpo, r"\\end\{tabular\}.*"s => ""), "\\\\[3pt]")]
+    @test strip(linhas[1]) == "(a) \$5\$ & (b) \$6\$ & (c) \$7\$"
+    @test strip(linhas[2]) == "(d) \$8\$ & (e) \$9\$ & (f) \$10\$"
+
+    # a última linha fica incompleta em vez de reequilibrar as colunas
+    g5 = alternativas_fixas([1, 2, 3, 4, 5], 3; colunas = 3).latex
+    @test occursin("(a) \$1\$ & (b) \$2\$ & (c) \$3\$", g5)
+    @test occursin("(d) \$4\$ & (e) \$5\$", g5)
+    @test !occursin("(f)", g5)
+
+    # as colunas somam \linewidth, com 1em de respiro entre vizinhas
+    @test occursin("\\dimexpr(\\linewidth-2em)/3\\relax", g)
+    @test count("p{", g) == 3
+    @test count("@{\\hspace{1em}}", g) == 2
+    @test occursin("\\dimexpr(\\linewidth-1em)/2\\relax",
+                   alternativas_fixas([1, 2], 1; colunas = 2).latex)
+
+    # abre parágrafo próprio: sem o \par a grade entra no meio do texto da
+    # questão e transborda a margem direita
+    @test startswith(g, "\\par\\smallskip\\noindent\\begin{tabular}")
+    @test occursin("\\end{tabular}\\par\\smallskip", g)
+
+    # a letra do gabarito continua acompanhando a posição na grade
+    @test alternativas_fixas([5, 6, 7, 8, 9, 10], 9; colunas = 3).letra == "e"
+    @test alternativas_fixas([5, 6, 7, 8, 9, 10], 9; colunas = 3).indice == 5
+    # e o embaralhamento não muda de regra por causa da disposição
+    let mc = alternativas(10, 20, 30; embaralhar = false, colunas = 3)
+        @test mc.letra == "a"
+        @test occursin("(a) \$10\$ & (b) \$20\$ & (c) \$30\$", mc.latex)
+    end
+
+    # disposição inválida é erro, não silêncio
+    @test_throws ErrorException alternativas_fixas([1, 2], 1; colunas = 2, preencher = :diagonal)
+    @test_throws ErrorException alternativas_fixas([1, 2], 1; colunas = 0)
 end
