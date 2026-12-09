@@ -55,8 +55,13 @@ const _COMANDOS_ANTES = raw"""
 % O recado ao aluno, impresso ao fim da abertura.
 \newcommand{\note}[1]{\gdef\gpnote{#1}}
 
-% Dados do aluno da vez; o gerador emite isto antes de cada prova.
-\newcommand{\setaluno}[3]{\gdef\gpnome{#1}\gdef\gpmatricula{#2}\gdef\gpversao{#3}}
+% Dados do aluno da vez; o gerador emite isto antes de cada prova. Como vem
+% antes do corpo, e tambem o lugar certo para zerar a contagem de questoes:
+% assim cada prova recomeca em 1 sem o modelo precisar lembrar de um
+% \setcounter, e vale mesmo para modelo que nao usa \maketitle.
+\newcommand{\setaluno}[3]{%
+  \gdef\gpnome{#1}\gdef\gpmatricula{#2}\gdef\gpversao{#3}%
+  \setcounter{numquestao}{0}}
 
 % Cabeçalho das páginas seguintes. Redefina se quiser outro arranjo.
 \newcommand{\cabecalhoesquerda}{%

@@ -245,3 +245,23 @@ end
         @test count("\\maketitle", corpo) == 3
     end
 end
+
+@testset "a numeração das questões recomeça a cada prova" begin
+    # O reset mora no \setaluno, que o gerador emite antes do corpo de cada
+    # prova. Assim vale mesmo para modelo que não usa \maketitle, e o modelo
+    # não precisa lembrar de um \setcounter.
+    p = GeraProvas._preambulo("", "brazil")
+    @test occursin("\\setcounter{numquestao}{0}", p)
+    i = findfirst("\\newcommand{\\setaluno}", p)
+    @test i !== nothing
+    @test findfirst("\\setcounter{numquestao}{0}", p).start > i.start
+
+    mktempdir() do d
+        q = joinpath(d, "m.jlx")
+        write(q, "%%VARIAVEIS%%\nx = 1\n%%FIM%%\n\\questao a\n\\questao b\n")
+        corpo = split(read(gera_provas(q; num_extras = 2, compilar = false).saida, String),
+                      "\\begin{document}")[2]
+        # um \setaluno por prova, cada um zerando a contagem
+        @test count("\\setaluno{", corpo) == 2
+    end
+end

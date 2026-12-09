@@ -101,3 +101,28 @@ else
         end
     end
 end
+
+if _TEM_LATEX && _TEM_PDFTOTEXT
+    @testset "cada prova recomeça na questão 1" begin
+        mktempdir() do d
+            p = joinpath(d, "m.jlx")
+            # o \arabic sai como texto puro, então o pdftotext consegue ler;
+            # o número do \questao sai em modo matemático e não sai confiável
+            write(p, """
+            %%VARIAVEIS%%
+            x = 1
+            %%FIM%%
+            \\questao [n=\\arabic{numquestao}] primeira
+            \\questao [n=\\arabic{numquestao}] segunda
+            """)
+            r = gera_provas(p; alunos = [Aluno("Ana"), Aluno("Bruno")], compilar = true)
+            @test r.pdf !== nothing
+            for pagina in 1:_paginas(r.pdf)
+                txt = _texto_pagina(r.pdf, pagina)
+                @test occursin("[n=1]", txt)      # toda prova tem uma questão 1
+                @test occursin("[n=2]", txt)
+                @test !occursin("[n=3]", txt)     # e nenhuma continua a anterior
+            end
+        end
+    end
+end
