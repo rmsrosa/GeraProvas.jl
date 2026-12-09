@@ -232,17 +232,17 @@ respiro entre vizinhas; uma alternativa comprida quebra dentro da sua célula, e
 a última linha fica incompleta quando o número de alternativas não é múltiplo
 de `colunas`. A letra do gabarito continua acompanhando a posição na grade.
 
-Para alternativas longas, `orientacao = :coluna` usa `multicols`, que preenche
+Para alternativas longas, `ordenacao = :vertical` usa `multicols`, que preenche
 coluna a coluna e equilibra as alturas — aí a primeira linha sai `(a) (c) (e)`,
 e a leitura natural é descer cada coluna:
 
 ```julia
-mc = alternativas_fixas(opcoes, certa; colunas = 2, orientacao = :coluna)
+mc = alternativas_fixas(opcoes, certa; colunas = 2, ordenacao = :vertical)
 ```
 
-Nas duas orientações o texto fica **alinhado à esquerda**: coluna estreita com
+Nas duas ordenações o texto fica **alinhado à esquerda**: coluna estreita com
 justificação estica os espaços e a linha acaba com cara de centrada. E, em
-`:coluna`, uma alternativa de várias linhas não é partida na virada de coluna
+`:vertical`, uma alternativa de várias linhas não é partida na virada de coluna
 — o resto dela apareceria no alto da coluna seguinte, acima da próxima letra.
 
 ## A abertura da prova, sem escrever LaTeX
