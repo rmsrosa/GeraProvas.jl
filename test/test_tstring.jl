@@ -367,3 +367,55 @@ end
         @test t"x^{a-<<n>> t}" == "x^{a-t}"
     end
 end
+
+@testset "t\"...\" — produto explícito não engole o coeficiente 1" begin
+    # Depois de um `\times`, `\cdot` ou `*` escrito à mão, a interpolação é o
+    # operando direito do produto, não o coeficiente do que vem depois: omitir
+    # o 1 ali deixaria o operador órfão.
+    let a = 1
+        @test t"2 \times <<a>>^2"  == "2 \\times 1^2"
+        @test t"2 \cdot <<a>>^2"   == "2 \\cdot 1^2"
+        @test t"2 * <<a>>^2"       == "2 * 1^2"
+        @test t"2 \times <<a>> x"  == "2 \\times 1 x"
+        @test t"2 \times <<a>>"    == "2 \\times 1"
+    end
+    # o caso que apareceu na prática: `\times <<tf>>^2` com tf = 1 saía
+    # como `\times ^2`, sem o operando
+    let tf = 1, c = 2, k = 3, m = 4, n = 5, x_tf = 6
+        @test t"x(<<tf>>) = (<<c>> + <<k>> \times <<tf>>^2 - <<m>> \times <<tf>>)^{<<n>>} = <<x_tf>>" ==
+              "x(1) = (2 + 3 \\times 1^2 - 4 \\times 1)^{5} = 6"
+    end
+    # o sinal ainda se combina, e o zero continua aparecendo (é valor, não termo)
+    let b = -1, z = 0
+        @test t"2 \times <<b>>^2" == "2 \\times -1^2"
+        @test t"2 \cdot <<z>> x"  == "2 \\cdot 0 x"
+    end
+    # e o coeficiente 1 continua se omitindo onde ele é mesmo redundante
+    let a = 1
+        @test t"e^{-<<a>> t}"     == "e^{-t}"
+        @test t"x^{<<a>>}"        == "x^{1}"
+        @test t"<<a>> x + 2"      == "x + 2"
+    end
+end
+
+@testset "_extract_factor — operador não é fator" begin
+    # `\times` e companhia pertencem ao texto: engolidos como fator, a
+    # interpolação seguinte perderia de vista o produto que a precede
+    @test GeraProvas._extract_factor(" \\times 2")  == ("", " \\times 2")
+    @test GeraProvas._extract_factor(" \\cdot 2")   == ("", " \\cdot 2")
+    @test GeraProvas._extract_factor(" * 2")        == ("", " * 2")
+    @test GeraProvas._extract_factor(" x \\times 2") == (" x", " \\times 2")
+    # `\tau` começa igual a `\times` mas é fator, não operador
+    @test GeraProvas._extract_factor(" \\tau")      == (" \\tau", "")
+    @test GeraProvas._extract_factor(" \\times")    == ("", " \\times")
+end
+
+@testset "_pos_produto" begin
+    @test GeraProvas._pos_produto(" 2 \\times ")
+    @test GeraProvas._pos_produto(" 2 \\cdot ")
+    @test GeraProvas._pos_produto(" 2 * ")
+    @test !GeraProvas._pos_produto(" 2 + ")
+    @test !GeraProvas._pos_produto(" e^{-")
+    @test !GeraProvas._pos_produto(" \\tau ")
+    @test !GeraProvas._pos_produto("")
+end
