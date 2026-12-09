@@ -150,6 +150,32 @@ push!(gabarito, "Q2" => mc.letra)
 <<mc.latex>>
 ```
 
+### Dentro de `$...$`, valem as regras do `t"..."`
+
+No corpo, uma substituição em **modo matemático** passa pelo mesmo tratamento
+do [`t"..."`](#t---expressões-com-coeficientes-aleatórios): sinal duplo somado,
+coeficiente `1` omitido, termo com coeficiente zero descartado junto com o
+conector que ficaria solto. Vale em `$...$`, `$$...$$`, `\(...\)` e `\[...\]`:
+
+```latex
+Com a = -1, b = 1, c = 0:
+
+$- <<a>> t$        →  $t$          e não  $- -1 t$
+$2 x - <<b>> y$    →  $2 x - y$    e não  $2 x - 1 y$
+$1 + <<c>> x$      →  $1$          e não  $1 + 0 x$
+$<<b>> x^2$        →  $x^2$        e não  $1 x^2$
+$e^{-<<a>> t}$     →  $e^{t}$      e não  $e^{--1 t}$
+```
+
+Fora da matemática nada disso acontece: `<<nome>>`, `<<versao>>` e
+`<<mc.latex>>` entram **crus**, exatamente como o valor saiu do Julia. É o que
+garante que um `R$ <<preco>>` ou um nome com `-1` no meio não sejam reescritos.
+
+> [!NOTE]
+> Num `t"..."` o espaçamento do template é normalizado; no corpo ele é seu.
+> Dentro de um `\[...\]` de várias linhas a indentação que você escreveu é
+> preservada, para não desalinhar o ambiente.
+
 ### O bloco `%%CONFIG%%`
 
 Guarda os parâmetros junto da prova, para gerar tudo com uma chamada só:
