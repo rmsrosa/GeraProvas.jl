@@ -134,21 +134,42 @@ o cabeçalho automático.
 _comandos_antes() = _COMANDOS_ANTES
 
 """
-    _titulo_do_modelo(preambulo) -> String
+    _curto_do_modelo(preambulo, comando) -> String
 
-Tira do `\\title` do modelo o texto curto (o do `[...]`), ou o longo se não
-houver curto. É o que deixa o `%%CONFIG%%` não precisar repetir o título só
-para o gabarito.
+Tira de `\\comando[curto]{longo}` o texto curto, ou o longo se não houver
+curto. É o que deixa o `%%CONFIG%%` não precisar repetir, só para o gabarito,
+o que o modelo já diz no `\\title`, no `\\subtitle` e no `\\date`.
 """
-function _titulo_do_modelo(preambulo::AbstractString)
-    m = match(r"\\title\s*\[([^\]]*)\]", preambulo)
+function _curto_do_modelo(preambulo::AbstractString, comando::AbstractString)
+    curto = Regex("\\\\" * comando * "(?![A-Za-z])\\s*\\[([^\\]]*)\\]")
+    m = match(curto, preambulo)
     m !== nothing && return String(strip(m.captures[1]))
-    i = findfirst(r"\\title\s*\{", preambulo)
+    i = findfirst(Regex("\\\\" * comando * "(?![A-Za-z])\\s*\\{"), preambulo)
     i === nothing && return ""
     aber = last(i)                      # posição da '{'
-    fech = _match_delim(preambulo, aber, '{', '}')
+    fech = _fecha_chave(preambulo, aber)
     fech === nothing && return ""
     return String(strip(preambulo[nextind(preambulo, aber):prevind(preambulo, fech)]))
+end
+
+_titulo_do_modelo(preambulo::AbstractString) = _curto_do_modelo(preambulo, "title")
+
+raw"""
+    _subtitulo_do_modelo(preambulo) -> String
+
+O mesmo para o `\subtitle`: o texto curto, ou o longo se não houver curto.
+"""
+_subtitulo_do_modelo(preambulo::AbstractString) = _curto_do_modelo(preambulo, "subtitle")
+
+raw"""
+    _data_do_modelo(preambulo) -> String
+
+A data do `\date{...}` do modelo, ou `\today` se ele não trouxer nenhuma --
+que é o padrão do próprio `article`, e o que o cabeçalho da prova imprime.
+"""
+function _data_do_modelo(preambulo::AbstractString)
+    d = _curto_do_modelo(preambulo, "date")
+    return isempty(d) ? raw"\today" : d
 end
 
 """

@@ -269,8 +269,18 @@ O texto entre colchetes é a **versão curta**, e ela serve a duas coisas:
 - vai para o **cabeçalho automático**, que aparece sozinho da segunda página em
   diante de cada prova (a capa não leva cabeçalho). Não é mais preciso repetir
   um `<<cabecalho>>` depois de cada `\newpage`;
-- vira o **título do gabarito**, então o `titulo` do `%%CONFIG%%` deixa de ser
-  necessário. Se você informar `titulo` assim mesmo, ele tem prioridade.
+- vira o **título do gabarito**, com a mesma identificação do cabeçalho —
+  subtítulo curto, título curto e, abaixo, a data do `\date` (ou `\today`, se
+  o modelo não trouxer uma):
+
+  ```latex
+  \section*{Gabarito --- MAE127 Equações Diferenciais - Prova no. 2 ED}
+  \noindent 29/set/2026
+  ```
+
+  Então o `titulo` do `%%CONFIG%%` deixa de ser necessário. Se você informar
+  `titulo` assim mesmo, ele tem prioridade sobre os dois primeiros — e, sendo
+  texto comum e não LaTeX, entra escapado; o que vem do modelo entra como está.
 
 ### Paginação por prova
 
@@ -501,7 +511,7 @@ O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
 |---|---|---|
 | `alunos` | — | caminho de arquivo, ou vetor de nomes / tuplas / `Aluno` |
 | `num_extras` | `0` | provas em branco acrescentadas ao fim |
-| `titulo` | do `\title[...]` | título do gabarito; vazio deduz do modelo |
+| `titulo` | do `\subtitle[...]` e do `\title[...]` | identificação no título do gabarito; vazio deduz do modelo |
 | `respostas` | `:auto` | `:auto` gera a via do professor se houver `\resposta{...}` preenchido; `false` nunca, `true` sempre |
 | `saida`, `saida_respostas`, `saida_gabarito` | `<radical>_questoes.tex`, `<radical>_respostas.tex`, `<radical>_gabarito.tex` | nomes de saída |
 | `dir_saida` | pasta do modelo | onde escrever |
@@ -513,8 +523,10 @@ O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
 | `escapar_nomes` | `true` | escapa `nome`/`matricula` para LaTeX |
 | `compilar` | `true` | `false` escreve só os `.tex` |
 
-Devolve uma `NamedTuple` com `saida`, `saida_gabarito`, `pdf`, `pdf_gabarito`,
-`alunos` e `gabaritos` — útil para conferir no REPL:
+Devolve uma `NamedTuple` com `saida`, `saida_respostas`, `saida_gabarito`,
+`pdf`, `pdf_respostas`, `pdf_gabarito`, `alunos` e `gabaritos` — útil para
+conferir no REPL (as duas de `respostas` são `nothing` quando a via do
+professor não foi gerada):
 
 ```julia
 r = gera_provas("prova2.jlx"; compilar = false)

@@ -117,6 +117,18 @@ end
     end
 end
 
+@testset "_subtitulo_do_modelo e _data_do_modelo" begin
+    sub = GeraProvas._subtitulo_do_modelo
+    dat = GeraProvas._data_do_modelo
+    @test sub("\\subtitle[MAE127]{MAE 127 - 2026/2}") == "MAE127"
+    @test sub("\\subtitle{MAE 127}") == "MAE 127"
+    @test sub("\\title[P2]{Segunda}") == ""        # \title não é \subtitle
+    @test dat("\\date{29/set/2026}") == "29/set/2026"
+    # sem \date o modelo vale \today, que é o que o cabeçalho da prova imprime
+    @test dat("\\title{X}") == "\\today"
+    @test dat("\\date{\\today}") == "\\today"
+end
+
 @testset "_titulo_do_modelo" begin
     f = GeraProvas._titulo_do_modelo
     @test f("\\title[P2]{Segunda Prova}") == "P2"          # o curto tem prioridade
@@ -167,8 +179,11 @@ end
         @test occursin("\\fancyhead[L]", tex) && occursin("\\fancyhead[R]", tex)
         @test occursin("\\usepackage{fancyhdr}", tex)
 
-        # o título do gabarito saiu do \title[curto]
-        @test occursin("Gabarito --- P2", read(r.saida_gabarito, String))
+        # o título do gabarito traz a mesma identificação do cabeçalho da
+        # prova: subtítulo curto, título curto e a data
+        gabtex = read(r.saida_gabarito, String)
+        @test occursin("Gabarito --- MAE127 - P2", gabtex)
+        @test occursin("\\noindent 29/set/2026", gabtex)
     end
 end
 
@@ -263,5 +278,42 @@ end
                       "\\begin{document}")[2]
         # um \setaluno por prova, cada um zerando a contagem
         @test count("\\setaluno{", corpo) == 2
+    end
+end
+
+@testset "identificação da prova no gabarito" begin
+    mktempdir() do d
+        cabeca(txt; kw...) = begin
+            p = joinpath(d, "g$(hash(txt)).jlx")
+            write(p, txt)
+            g = read(gera_provas(p; num_extras = 1, compilar = false, kw...).saida_gabarito,
+                     String)
+            m = match(r"\\section\*\{Gabarito --- (.*?)\}\n(?:\\noindent (.*?)\\par)?", g)
+            (m.captures[1], m.captures[2])
+        end
+
+        # subtítulo e título, na ordem do cabeçalho da prova, e a data
+        @test cabeca("%%PREAMBULO%%\n\\title[T]{Longo}\n\\subtitle[S]{Sub longo}\n" *
+                     "\\date{1/jan/2027}\n%%FIM%%\ncorpo\n") == ("S - T", "1/jan/2027")
+        # só um dos dois: sem hífen solto
+        @test cabeca("%%PREAMBULO%%\n\\title[T]{Longo}\n%%FIM%%\ncorpo\n")[1] == "T"
+        @test cabeca("%%PREAMBULO%%\n\\subtitle[S]{Sub}\n%%FIM%%\ncorpo\n")[1] == "S"
+        # sem nada, o padrão
+        @test cabeca("corpo\n")[1] == "Prova"
+        # sem \date, \today -- o mesmo padrão do cabeçalho da prova
+        @test cabeca("%%PREAMBULO%%\n\\title[T]{L}\n%%FIM%%\ncorpo\n")[2] == "\\today"
+        # sem curto, o longo
+        @test cabeca("%%PREAMBULO%%\n\\title{Longo}\n\\subtitle{Sub}\n%%FIM%%\ncorpo\n")[1] ==
+              "Sub - Longo"
+
+        # `titulo` explícito vence a dedução, mas a data continua
+        @test cabeca("%%PREAMBULO%%\n\\title[T]{L}\n\\subtitle[S]{X}\n\\date{2/fev}\n" *
+                     "%%FIM%%\ncorpo\n"; titulo = "Outro") == ("Outro", "2/fev")
+        # e, sendo texto comum, entra escapado
+        @test cabeca("corpo\n"; titulo = "Cálculo I & II")[1] == "Cálculo I \\& II"
+
+        # o que vem do modelo é LaTeX e entra como está, como no cabeçalho
+        @test cabeca("%%PREAMBULO%%\n\\title[\\textbf{P2}]{L}\n%%FIM%%\ncorpo\n")[1] ==
+              "\\textbf{P2}"
     end
 end
