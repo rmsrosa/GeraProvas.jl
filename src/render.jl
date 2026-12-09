@@ -245,7 +245,7 @@ end
 #  Gabarito
 # -----------------------------------------------------------------------------
 
-function _doc_gabarito(gabaritos, titulo, idioma)
+function _doc_gabarito(gabaritos, titulo, data, idioma)
     itens = String[]
     for (aluno, ver, gab) in gabaritos
         nome, mat = aluno.nome, aluno.matricula
@@ -263,7 +263,13 @@ function _doc_gabarito(gabaritos, titulo, idioma)
         push!(itens, "\\item[Versão $(ver) $(escape_latex(nome_mat_disp))] $resp")
     end
 
-    corpo = "\\section*{Gabarito --- $(escape_latex(titulo))}\n" *
+    # `titulo` e `data` chegam prontos em LaTeX: a identificação da prova vem do
+    # \title/\subtitle/\date do modelo, que são LaTeX, e o cabeçalho da prova
+    # os imprime assim. A data fica em linha própria, e não num \hfill ao lado
+    # do título: a identificação costuma encher a linha, e aí o \hfill joga a
+    # data para a linha seguinte, à esquerda, com cara de sobra.
+    corpo = "\\section*{Gabarito --- $titulo}\n" *
+            (isempty(data) ? "" : "\\noindent $data\\par\\medskip\n") *
             "\\begin{description}[style=nextline]\n" *
             join(itens, "\n") * "\n\\end{description}\n"
     return _preambulo("", idioma) * "\\begin{document}\n" * corpo * "\\end{document}\n"

@@ -150,12 +150,20 @@ function _gera_provas(modelo::ModeloProva;
     isempty(lista) && throw(ErroModelo(
         "nenhum aluno para gerar. Informe `alunos` (arquivo ou vetor) e/ou `num_extras`."))
 
-    # O título do gabarito, se não vier do %%CONFIG%%, sai do \title do modelo:
-    # o texto curto entre colchetes, ou o longo se não houver curto.
-    titulo_gab = !isempty(strip(titulo)) ? String(titulo) :
-                 let t = _titulo_do_modelo(modelo.preambulo)
-                     isempty(t) ? "Prova" : t
-                 end
+    # A identificação da prova no gabarito é a mesma do cabeçalho das páginas:
+    # subtítulo curto, título curto e a data, tirados do \subtitle, do \title e
+    # do \date do modelo. Um `titulo` explícito (keyword ou %%CONFIG%%) é texto
+    # comum e entra escapado, no lugar dos dois primeiros; o que vem do modelo
+    # é LaTeX e entra como está, que é como o cabeçalho o imprime.
+    titulo_gab = if !isempty(strip(titulo))
+        escape_latex(String(titulo))
+    else
+        sub = _subtitulo_do_modelo(modelo.preambulo)
+        tit = _titulo_do_modelo(modelo.preambulo)
+        juntos = isempty(sub) ? tit : isempty(tit) ? sub : "$sub - $tit"
+        isempty(juntos) ? "Prova" : juntos
+    end
+    data_gab = _data_do_modelo(modelo.preambulo)
 
     isempty(strip(modelo.corpo)) && throw(ErroModelo(
         "o corpo do modelo $(modelo.caminho) está vazio — falta um %%FIM%% " *
@@ -226,7 +234,7 @@ function _gera_provas(modelo::ModeloProva;
 
     write(out_provas, documento(false))
     fazer_respostas && write(out_respostas, documento(true))
-    write(out_gabarito, _doc_gabarito(gabaritos, titulo_gab, idioma))
+    write(out_gabarito, _doc_gabarito(gabaritos, titulo_gab, data_gab, idioma))
 
     n = length(lista)
     nomeados = count(a -> !anonimo(a), lista)
