@@ -25,7 +25,7 @@ using Random
     @test !occursin("tabular", alternativas(1, 2; colunas = 1).latex)
     # multicols agora só sob pedido explícito
     @test occursin("\\begin{multicols}{2}",
-                   alternativas(1, 2; colunas = 2, orientacao = :coluna).latex)
+                   alternativas(1, 2; colunas = 2, ordenacao = :vertical).latex)
     @test !occursin("multicols", alternativas(1, 2; colunas = 2).latex)
 
     # reprodutibilidade: mesmo rng, mesmo resultado
@@ -51,7 +51,7 @@ end
     @test_throws ErrorException alternativas_fixas(opc, "três")
 end
 
-@testset "alternativas — grade com orientacao = :linha" begin
+@testset "alternativas — grade com ordenacao = :horizontal" begin
     # (a) (b) (c) na primeira linha, (d) (e) (f) na segunda
     g = alternativas_fixas([5, 6, 7, 8, 9, 10], 7; colunas = 3).latex
     corpo = split(g, r"\\begin\{tabular\}\{[^\n]*\n")[end]
@@ -89,13 +89,13 @@ end
     end
 
     # disposição inválida é erro, não silêncio
-    @test_throws ErrorException alternativas_fixas([1, 2], 1; colunas = 2, orientacao = :diagonal)
+    @test_throws ErrorException alternativas_fixas([1, 2], 1; colunas = 2, ordenacao = :diagonal)
     @test_throws ErrorException alternativas_fixas([1, 2], 1; colunas = 0)
 end
 
 @testset "alternativas — alinhamento à esquerda" begin
     # Coluna estreita e justificada estica os espaços e a linha fica com cara
-    # de centrada. As duas orientações saem alinhadas à esquerda.
+    # de centrada. As duas ordenações saem alinhadas à esquerda.
     g = alternativas_fixas([1, 2, 3, 4], 1; colunas = 2).latex
     @test count("\\raggedright", g) == 4           # uma por célula
     # o fim de linha do tabular tem que ser \tabularnewline: o \raggedright
@@ -103,7 +103,7 @@ end
     @test occursin("\\tabularnewline[3pt]", g)
     @test !occursin("\\\\[3pt]", g)
 
-    c = alternativas_fixas([1, 2, 3, 4], 1; colunas = 2, orientacao = :coluna).latex
+    c = alternativas_fixas([1, 2, 3, 4], 1; colunas = 2, ordenacao = :vertical).latex
     @test occursin("\\begin{multicols}{2}\n\\raggedright", c)
     # e uma alternativa de várias linhas não é partida na virada de coluna
     @test occursin("\\interlinepenalty=10000", c)
