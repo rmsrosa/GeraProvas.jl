@@ -107,8 +107,6 @@ push!(gabarito, "Q4" => ( eq_num4 <= 6 ? "\$\\longleftarrow \\bullet \\longright
 
 \centerline{\textbf{Rascunho}}
 
-\setcounter{numquestao}{0}
-
 \newpage
 
 \questao (3 pontos) Considere a equação diferencial
