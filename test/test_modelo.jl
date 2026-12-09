@@ -110,8 +110,9 @@ end
         @test length(r.alunos) == 2
         @test occursin("corpo 501", read(r.saida, String))
         @test !occursin("babel", read(r.saida, String))
-        # `respostas = true` vindo do %%CONFIG%% também renomeia a saída
-        @test basename(r.saida) == "cfg_respostas.tex"
+        # `respostas = true` vindo do %%CONFIG%% gera também a via do professor
+        @test basename(r.saida) == "cfg_questoes.tex"
+        @test basename(r.saida_respostas) == "cfg_respostas.tex"
     end
 end
 

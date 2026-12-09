@@ -162,6 +162,49 @@ O `(?![A-Za-z])` evita contar um `\\questaozinha` da vida como `\\questao`.
 """
 _conta_questoes(corpo::AbstractString) = count(r"\\questao(?![A-Za-z])", corpo)
 
+raw"""
+    _fecha_chave(s, i) -> Int | nothing
+
+Indice da chave que fecha a aberta em `i`, contando aninhamento. Uma barra
+protege o caractere seguinte, entao `\{` e `\}` nao contam.
+"""
+function _fecha_chave(s::AbstractString, i::Integer)
+    d = 0
+    k = i
+    while k <= lastindex(s)
+        c = s[k]
+        if c == '\\'
+            k = nextind(s, k)
+            k > lastindex(s) && break
+        elseif c == '{'
+            d += 1
+        elseif c == '}'
+            d -= 1
+            d == 0 && return k
+        end
+        k = nextind(s, k)
+    end
+    return nothing
+end
+
+raw"""
+    _tem_resposta(corpo) -> Bool
+
+Diz se o corpo traz algum `\resposta{...}` com conteudo. Um `\resposta{}` vazio
+nao conta: e de quem deixou o comando no lugar para preencher depois, e nao ha
+via do professor que valha a pena gerar so com isso.
+"""
+function _tem_resposta(corpo::AbstractString)
+    for m in eachmatch(r"\\resposta(?![A-Za-z])[ \t]*\{", corpo)
+        i = m.offset + ncodeunits(m.match) - 1          # a '{' que abre
+        j = _fecha_chave(corpo, i)
+        j === nothing && continue
+        dentro = corpo[nextind(corpo, i):prevind(corpo, j)]
+        isempty(strip(dentro)) || return true
+    end
+    return false
+end
+
 # O contador só é criado se o modelo ainda não criou um com esse nome.
 const _DEF_CONTADOR = raw"""
 \makeatletter

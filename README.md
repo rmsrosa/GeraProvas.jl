@@ -232,13 +232,18 @@ respiro entre vizinhas; uma alternativa comprida quebra dentro da sua célula, e
 a última linha fica incompleta quando o número de alternativas não é múltiplo
 de `colunas`. A letra do gabarito continua acompanhando a posição na grade.
 
-Para alternativas longas, `preencher = :coluna` usa `multicols`, que preenche
+Para alternativas longas, `orientacao = :coluna` usa `multicols`, que preenche
 coluna a coluna e equilibra as alturas — aí a primeira linha sai `(a) (c) (e)`,
 e a leitura natural é descer cada coluna:
 
 ```julia
-mc = alternativas_fixas(opcoes, certa; colunas = 2, preencher = :coluna)
+mc = alternativas_fixas(opcoes, certa; colunas = 2, orientacao = :coluna)
 ```
+
+Nas duas orientações o texto fica **alinhado à esquerda**: coluna estreita com
+justificação estica os espaços e a linha acaba com cara de centrada. E, em
+`:coluna`, uma alternativa de várias linhas não é partida na virada de coluna
+— o resto dela apareceria no alto da coluna seguinte, acima da próxima letra.
 
 ## A abertura da prova, sem escrever LaTeX
 
@@ -469,15 +474,21 @@ mexida na lista desloca tudo).
 
 ## Duas vias a partir do mesmo modelo
 
-Se o modelo envolve as resoluções em `\resposta{...}`, o padrão é apagá-las: o
-que sai é a **via do aluno**, que é a que vai para a impressora. Passe
-`respostas = true` para a via com as resoluções, que vai para outro arquivo e
-não atropela a primeira:
+Se o modelo tem algum `\resposta{...}` preenchido, o padrão é gerar as **duas
+vias**: a do aluno, com as resoluções apagadas, que é a que vai para a
+impressora, e a do professor, com elas, em outro arquivo, que não atropela a
+primeira:
 
 ```julia
-gera_provas("prova2.jlx")                      # -> prova2_questoes.tex   (aluno)
-gera_provas("prova2.jlx"; respostas = true)    # -> prova2_respostas.tex  (professor)
+gera_provas("prova2.jlx")    # -> prova2_questoes.tex   (aluno)
+                             #    prova2_respostas.tex  (professor)
 ```
+
+Sem nenhum `\resposta{...}` preenchido não há segunda via para gerar, e sai só
+a do aluno. `respostas = false` faz o mesmo quando você não quer a via do
+professor; `respostas = true` a força mesmo sem resolução nenhuma. As duas vias
+têm o **corpo idêntico** — muda só o preâmbulo, uma apagando o `\resposta` e a
+outra o mantendo —, então não há como elas divergirem.
 
 O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
 `push!(gabarito, ...)`, não do `\resposta{...}`.
@@ -491,8 +502,8 @@ O gabarito (`prova2_gabarito.tex`) é o mesmo nos dois casos — ele vem dos
 | `alunos` | — | caminho de arquivo, ou vetor de nomes / tuplas / `Aluno` |
 | `num_extras` | `0` | provas em branco acrescentadas ao fim |
 | `titulo` | do `\title[...]` | título do gabarito; vazio deduz do modelo |
-| `respostas` | `false` | `true` mantém os `\resposta{...}` e grava em `<radical>_respostas.tex` |
-| `saida`, `saida_gabarito` | `<radical>_questoes.tex`, `<radical>_gabarito.tex` | nomes de saída |
+| `respostas` | `:auto` | `:auto` gera a via do professor se houver `\resposta{...}` preenchido; `false` nunca, `true` sempre |
+| `saida`, `saida_respostas`, `saida_gabarito` | `<radical>_questoes.tex`, `<radical>_respostas.tex`, `<radical>_gabarito.tex` | nomes de saída |
 | `dir_saida` | pasta do modelo | onde escrever |
 | `largura_pontuacao` | `"1.5cm"` | largura das células da `\tabeladepontuacao` |
 | `idioma` | `"brazil"` | idioma do babel (`"portuges"` ou `""` se faltar o pacote) |

@@ -56,16 +56,17 @@ keywords passadas aqui têm prioridade sobre ele.
 - `num_extras`  : quantas provas em branco (sem nome/matrícula) acrescentar ao
                   fim da lista.
 - `titulo`      : título usado no gabarito.
-- `respostas`   : por padrão `false`, e aí tudo o que estiver dentro de
-                  `\\resposta{...}` é apagado: a saída é a via do aluno. Com
-                  `true`, as resoluções ficam no documento e o arquivo passa a
-                  se chamar `<radical>_respostas.tex`, para não sobrescrever a
-                  via do aluno.
-- `saida`, `saida_gabarito`, `dir_saida` : nomes/pasta dos arquivos gerados.
-                  Por padrão, na pasta do modelo, `<radical>_gabarito.tex` e
-                  `<radical>_questoes.tex` (ou `<radical>_respostas.tex`, com
-                  `respostas = true`), onde `<radical>` é o nome do modelo sem
-                  a extensão e sem o sufixo `modelo`.
+- `respostas`   : por padrão `:auto` — se o modelo tiver algum
+                  `\\resposta{...}` preenchido, saem as DUAS vias: a do aluno,
+                  com as resoluções apagadas, e a do professor, com elas. Sem
+                  nenhuma resolução, ou com `false`, sai só a via do aluno;
+                  `true` força a via do professor mesmo sem resolução. As duas
+                  vias têm o corpo idêntico: muda só o preâmbulo.
+- `saida`, `saida_respostas`, `saida_gabarito`, `dir_saida` : nomes/pasta dos
+                  arquivos gerados. Por padrão, na pasta do modelo,
+                  `<radical>_questoes.tex`, `<radical>_respostas.tex` e
+                  `<radical>_gabarito.tex`, onde `<radical>` é o nome do modelo
+                  sem a extensão e sem o sufixo `modelo`.
 - `idioma`      : idioma do babel. Se o seu TeX Live não tiver o pacote de
                   português, use `"portuges"` ou `""` para desativar o babel.
 - `seed`        : muda TODO o conjunto de provas de forma reprodutível.
@@ -83,19 +84,24 @@ keywords passadas aqui têm prioridade sobre ele.
 
 # Retorno
 
-Uma `NamedTuple` com `(; saida, saida_gabarito, pdf, pdf_gabarito, alunos, gabaritos)`.
+Uma `NamedTuple` com
+`(; saida, saida_respostas, saida_gabarito, pdf, pdf_respostas, pdf_gabarito, alunos, gabaritos)`.
+`saida_respostas` e `pdf_respostas` são `nothing` quando a via do professor não
+foi gerada.
 
 # Exemplos
 
 ```julia
 using GeraProvas
 
-# a via do aluno, com tudo configurado no proprio modelo (bloco %%CONFIG%%)
+# com tudo configurado no proprio modelo (bloco %%CONFIG%%). O modelo tem
+# \resposta{...} preenchido, entao saem as duas vias:
 gera_provas("ED_20262_prova2.jlx")          # -> ED_20262_prova2_questoes.tex
+                                            #    ED_20262_prova2_respostas.tex
 
-# a mesma prova com as resolucoes, em um arquivo a parte
-gera_provas("ED_20262_prova2.jlx"; respostas = true)
-                                            # -> ED_20262_prova2_respostas.tex
+# so a via do aluno
+gera_provas("ED_20262_prova2.jlx"; respostas = false)
+                                            # -> ED_20262_prova2_questoes.tex
 
 # ou explicitamente
 gera_provas("ED_20262_prova2.jlx";
@@ -119,11 +125,10 @@ function _gera_provas(modelo::ModeloProva;
     alunos_path::AbstractString = "",            # compat
     num_extras::Integer = 0,
     titulo::AbstractString = "",     # vazio: deduz do \title do modelo
-    # `respostas` vem antes de `saida` porque o nome padrão depende dele.
-    respostas::Bool = false,
+    respostas::Union{Bool,Symbol} = :auto,
     dir_saida::AbstractString = dirname(abspath(modelo.caminho)),
-    saida::AbstractString = _radical(modelo.caminho) *
-                            (respostas ? "_respostas" : "_questoes") * ".tex",
+    saida::AbstractString = _radical(modelo.caminho) * "_questoes.tex",
+    saida_respostas::AbstractString = _radical(modelo.caminho) * "_respostas.tex",
     saida_gabarito::AbstractString = _radical(modelo.caminho) * "_gabarito.tex",
     idioma::AbstractString = "brazil",
     seed::Integer = 20250101,
@@ -133,6 +138,9 @@ function _gera_provas(modelo::ModeloProva;
     largura_pontuacao::AbstractString = "1.5cm",
     compilar::Bool = true,
 )
+    respostas isa Bool || respostas === :auto || throw(ErroModelo(
+        "`respostas` deve ser `true`, `false` ou `:auto`, recebi :$respostas."))
+
     # ---- lista de alunos -----------------------------------------------------
     lista = Aluno[]
     fonte = alunos === nothing ? (isempty(alunos_path) ? nothing : alunos_path) : alunos
@@ -187,8 +195,10 @@ function _gera_provas(modelo::ModeloProva;
 
     # ---- escrita -------------------------------------------------------------
     mkpath(dir_saida)
-    out_provas   = isabspath(saida)         ? saida         : joinpath(dir_saida, saida)
-    out_gabarito = isabspath(saida_gabarito) ? saida_gabarito : joinpath(dir_saida, saida_gabarito)
+    caminho(nome) = isabspath(nome) ? nome : joinpath(dir_saida, nome)
+    out_provas    = caminho(saida)
+    out_respostas = caminho(saida_respostas)
+    out_gabarito  = caminho(saida_gabarito)
 
     # Passada inicial: quantas questões o corpo tem. A tabela de pontuação
     # costuma ficar na CAPA, antes da primeira questão, então o número precisa
@@ -199,28 +209,45 @@ function _gera_provas(modelo::ModeloProva;
         "As provas não têm todas o mesmo número de \\questao $(sort(contagens)); " *
         "a tabela de pontuação vai usar $n_questoes colunas em todas.")
 
-    documento = _preambulo(modelo.preambulo, idioma; respostas = respostas,
-                           n_questoes = n_questoes,
-                           largura_pontuacao = largura_pontuacao) *
-                "\\begin{document}\n" *
-                join(corpos, "\n\\newpage\n") *
+    # A via do aluno e a do professor so diferem no preambulo: uma apaga o
+    # \resposta e a outra o mantem. O corpo e o mesmo, entao as duas nao tem
+    # como divergir.
+    corpo_doc = "\\begin{document}\n" * join(corpos, "\n\\newpage\n") *
                 "\n\\end{document}\n"
-    write(out_provas, documento)
+    documento(com_respostas) =
+        _preambulo(modelo.preambulo, idioma; respostas = com_respostas,
+                   n_questoes = n_questoes,
+                   largura_pontuacao = largura_pontuacao) * corpo_doc
+
+    # `:auto` olha o corpo ja renderizado: so vale gerar a via do professor se
+    # houver alguma resolucao para mostrar nela.
+    tem_resolucao = any(_tem_resposta, corpos)
+    fazer_respostas = respostas === :auto ? tem_resolucao : respostas::Bool
+
+    write(out_provas, documento(false))
+    fazer_respostas && write(out_respostas, documento(true))
     write(out_gabarito, _doc_gabarito(gabaritos, titulo_gab, idioma))
 
     n = length(lista)
     nomeados = count(a -> !anonimo(a), lista)
     println("✓ $n prova(s) ($nomeados com nome, $(n - nomeados) em branco) em: $out_provas")
+    fazer_respostas && println("✓ Via com as resoluções em: $out_respostas")
     println("✓ Gabarito em: $out_gabarito")
-    println(respostas ?
-        "  (respostas = true: as resoluções do \\resposta{} estão no documento)" :
-        "  (via do aluno; use respostas = true para a via com as resoluções)")
+    if !fazer_respostas
+        println(tem_resolucao ?
+            "  (só a via do aluno: respostas = false)" :
+            "  (só a via do aluno; o modelo não tem \\resposta{...} preenchido)")
+    end
 
-    pdf = pdf_gab = nothing
+    pdf = pdf_resp = pdf_gab = nothing
     if compilar
         if compilar_tex(out_provas)
             pdf = first(splitext(out_provas)) * ".pdf"
             println("✓ PDF gerado: $pdf")
+        end
+        if fazer_respostas && compilar_tex(out_respostas)
+            pdf_resp = first(splitext(out_respostas)) * ".pdf"
+            println("✓ PDF com as resoluções gerado: $pdf_resp")
         end
         if compilar_tex(out_gabarito)
             pdf_gab = first(splitext(out_gabarito)) * ".pdf"
@@ -228,7 +255,9 @@ function _gera_provas(modelo::ModeloProva;
         end
     end
 
-    return (saida = out_provas, saida_gabarito = out_gabarito,
-            pdf = pdf, pdf_gabarito = pdf_gab,
+    return (saida = out_provas,
+            saida_respostas = fazer_respostas ? out_respostas : nothing,
+            saida_gabarito = out_gabarito,
+            pdf = pdf, pdf_respostas = pdf_resp, pdf_gabarito = pdf_gab,
             alunos = lista, gabaritos = gabaritos)
 end

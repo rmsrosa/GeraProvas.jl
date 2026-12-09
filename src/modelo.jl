@@ -160,7 +160,7 @@ const _parse_modelo = ler_modelo_texto
 # Chaves aceitas no %%CONFIG%% (as mesmas keywords de `gera_provas`).
 # Mantida em sincronia com as keywords de `_gera_provas` (há um teste para isso).
 const _CHAVES_CONFIG = (:alunos, :alunos_path, :num_extras, :titulo, :dir_saida,
-                        :saida, :saida_gabarito, :idioma, :seed, :modo_seed,
+                        :saida, :saida_respostas, :saida_gabarito, :idioma, :seed, :modo_seed,
                         :versao_base, :respostas, :escapar_nomes, :largura_pontuacao,
                         :compilar)
 
