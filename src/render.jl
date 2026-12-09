@@ -148,22 +148,51 @@ end
 #  Substituição de <<expr>> no corpo
 # -----------------------------------------------------------------------------
 
+"Avalia o código de uma interpolação no módulo do aluno."
+function _valor(m::Module, codigo::AbstractString, ctx::AbstractString)
+    try
+        return Core.eval(m, Meta.parse(String(codigo)))
+    catch e
+        throw(ErroModelo("erro ao avaliar «<<$(strip(codigo))>>» na $ctx: " *
+                         sprint(showerror, e)))
+    end
+end
+
+"Substituição crua: o valor entra como texto, sem aritmética nenhuma."
+function _substituir_texto(trecho::AbstractString, m::Module, ctx::AbstractString)
+    return replace(trecho, r"<<(.*?)>>"s => function (t)
+        string(_valor(m, strip(chop(t; head = 2, tail = 2)), ctx))
+    end)
+end
+
 """
     _substituir(corpo, m, ctx)
 
-Substitui todas as ocorrências de `<<expr>>` pelo resultado de avaliar `expr`
-no módulo do aluno. A expressão pode ocupar mais de uma linha.
+Substitui as interpolações `<<expr>>` do corpo pelo valor avaliado no módulo
+do aluno.
+
+Dentro de **matemática** vale a mesma aritmética do `t"..."`: sinal duplo some,
+coeficiente 1 some, coeficiente 0 leva o seu fator embora. Em **texto corrido**
+o valor entra cru, que é o que se quer num nome ou num número de versão — e
+também garante que nenhum modelo antigo mude de comportamento fora da
+matemática.
 """
 function _substituir(corpo::AbstractString, m::Module, ctx::AbstractString)
-    return replace(corpo, r"<<(.*?)>>"s => function (trecho)
-        expr = strip(chop(trecho; head = 2, tail = 2))   # remove << e >>
-        try
-            return string(Core.eval(m, Meta.parse(String(expr))))
-        catch e
-            throw(ErroModelo("erro ao avaliar «<<$expr>>» na $ctx: " *
-                             sprint(showerror, e)))
+    out = IOBuffer()
+    for (tipo, trecho) in _fatiar_matematica(corpo)
+        if tipo === :math && occursin("<<", trecho)
+            itens = _itens_com_valores(trecho, codigo -> _valor(m, codigo, ctx))
+            # Em matemática de uma linha dá para normalizar o espaçamento, como
+            # num t"...". Já num \[...\] de várias linhas a indentação é do
+            # autor e colapsá-la destruiria o alinhamento do ambiente.
+            print(out, _assemble_t(itens; colapsar = !occursin('\n', trecho)))
+        elseif tipo === :math
+            print(out, trecho)                  # matemática sem interpolação: intocada
+        else
+            print(out, _substituir_texto(trecho, m, ctx))
         end
-    end)
+    end
+    return String(take!(out))
 end
 
 # -----------------------------------------------------------------------------

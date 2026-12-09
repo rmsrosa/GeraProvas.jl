@@ -347,10 +347,30 @@ end
 # -----------------------------------------------------------------------------
 #  Montagem em runtime
 # -----------------------------------------------------------------------------
-function _assemble_t(items)
+"""
+    _apara_cauda!(out::IOBuffer)
+
+Remove os espacos e tabulacoes ja escritos no fim de `out`, preservando
+mudancas de linha e a indentacao que vem depois delas.
+"""
+function _apara_cauda!(out::IOBuffer)
+    pronto = String(take!(out))
+    aparado = rstrip(pronto, [' ', '\t'])
+    # Depois de `=`, `<` ou outro reset o espaco ainda separa do que vem a
+    # seguir (em `<<0>> x = <<0>>` o segundo zero nao pode encostar no `=`).
+    if !isempty(aparado) && last(aparado) in _RESET
+        print(out, pronto)
+    else
+        print(out, aparado)
+    end
+    return out
+end
+
+function _assemble_t(items; colapsar::Bool = true)
     out = IOBuffer(); first = true; emitted = false; had_term = false
-    for it in items
+    for (k, it) in enumerate(items)
         tag = it[1]
+        proximo = k < length(items) ? items[k+1][1] : nothing
         if tag === :inline
             # valor cru, sem a lógica de termo (nada de sumir quando for zero,
             # nada de omitir o coeficiente 1) -- mas o sinal escrito antes dele
@@ -369,10 +389,20 @@ function _assemble_t(items)
         elseif tag === :term
             _, sgn, v, factor = it
             had_term = true
-            (v isa Real && v == 0) && continue
+            if v isa Real && v == 0
+                # O termo sumiu e o espaco que o conector deixou atras dele nao
+                # separa mais nada: em `$1 + <<0>> x$` a sobra ficaria encostada
+                # no delimitador, dando `$1 $`. Mudanca de linha e indentacao
+                # sao do autor e ficam.
+                _apara_cauda!(out)
+                continue
+            end
             s, mag = _sign_mag(v, sgn, !isempty(factor))
-            first ? print(out, s == '-' ? "-" : "", mag, isempty(mag) ? lstrip(factor) : factor) :
-                    print(out, " ", s, " ", mag, factor)
+            # com o coeficiente omitido (|v| == 1), o espaço que abre o fator
+            # sobraria depois do sinal: " - " + "" + " y" daria " -  y"
+            fat = isempty(mag) ? lstrip(factor) : factor
+            first ? print(out, s == '-' ? "-" : "", mag, fat) :
+                    print(out, " ", s, " ", mag, fat)
             first = false; emitted = true
         else
             text = it[2]
@@ -390,6 +420,12 @@ function _assemble_t(items)
             p = rstrip(text)
             # conector so-de-espaco antes de qualquer termo emitido: nao polui o inicio
             (first && isempty(strip(text))) && continue
+            # Sobra de conector: "x + " vira "x " quando o "+" passa para o
+            # termo. Se o proximo item e um termo, ele imprime o proprio " + ",
+            # e essa sobra viraria espaco duplo. Antes de um :inline o espaco e
+            # do autor e fica, assim como uma mudanca de linha.
+            (isempty(strip(text)) && proximo === :term &&
+             !occursin('\n', text)) && continue
             reset = !isempty(p) && (last(p) in _RESET)
             if reset
                 (first && had_term && !emitted) && print(out, "0")
@@ -402,7 +438,11 @@ function _assemble_t(items)
         end
     end
     (first && had_term && !emitted) && print(out, "0")
-    return _colapsa_espacos(String(take!(out)))
+    # No corpo da prova o texto ao redor é do autor, com a indentação que ele
+    # escolheu: colapsar espaços ali destruiria o alinhamento dos ambientes.
+    # Dentro de um t"..." o template inteiro é expressão, e aí vale colapsar.
+    pronto = String(take!(out))
+    return colapsar ? _colapsa_espacos(pronto) : pronto
 end
 
 # Espacos horizontais repetidos sao irrelevantes em LaTeX, mas poluem o .tex
@@ -410,6 +450,90 @@ end
 # coeficiente zero desaparece e leva o conector embora. Quebras de linha ficam.
 _colapsa_espacos(s::AbstractString) =
     rstrip(replace(s, r"[ \t]{2,}" => " "), (' ', '\t'))
+
+# -----------------------------------------------------------------------------
+#  Separar texto de matemática no corpo da prova
+# -----------------------------------------------------------------------------
+
+"""
+    _fatiar_matematica(s) -> Vector{Tuple{Symbol,String}}
+
+Quebra um trecho de LaTeX em pedaços `:texto` e `:math`, onde `:math` inclui os
+próprios delimitadores. Reconhece modo matemático em cifrão (simples e duplo),
+em `\\[...\\]` e em `\\(...\\)`; uma barra invertida protege o caractere
+seguinte, então o cifrão escapado de um "R\\\$" não abre matemática.
+
+Serve para aplicar a aritmética do `t"..."` só onde ela faz sentido. Em texto
+corrido uma interpolação continua entrando crua, que é o que se quer num nome
+de aluno ou num número de versão.
+"""
+function _fatiar_matematica(s::AbstractString)
+    fatias = Tuple{Symbol,String}[]
+    buf = IOBuffer()
+    i, n = firstindex(s), lastindex(s)
+    fecha_texto() = (t = String(take!(buf)); isempty(t) || push!(fatias, (:texto, t)))
+
+    while i <= n
+        c = s[i]
+        j = i < n ? nextind(s, i) : nothing
+
+        if c == '\\' && j !== nothing
+            d = s[j]
+            if d == '[' || d == '('
+                fim = d == '[' ? "\\]" : "\\)"
+                k = findnext(fim, s, j)
+                if k !== nothing
+                    fecha_texto()
+                    push!(fatias, (:math, String(s[i:last(k)])))
+                    i = nextind(s, last(k)); continue
+                end
+            end
+            print(buf, c, d)              # a barra protege o próximo caractere
+            i = nextind(s, j); continue
+        end
+
+        if c == '$'
+            duplo = j !== nothing && s[j] == '$'
+            delim = duplo ? "\$\$" : "\$"
+            inicio = duplo ? (j < n ? nextind(s, j) : nothing) : j
+            k = inicio === nothing ? nothing : findnext(delim, s, inicio)
+            if k !== nothing
+                fecha_texto()
+                push!(fatias, (:math, String(s[i:last(k)])))
+                i = last(k) < n ? nextind(s, last(k)) : nextind(s, last(k)); continue
+            end
+        end
+
+        print(buf, c)
+        i = nextind(s, i)
+    end
+    fecha_texto()
+    return fatias
+end
+
+"""
+    _itens_com_valores(template, avaliar) -> itens
+
+Monta os itens do `t"..."` para um template conhecido só em tempo de execução
+(o corpo da prova), trocando o código-fonte de cada interpolação pelo valor que
+`avaliar` devolve. É o que faz o corpo e o `t"..."` seguirem a mesma regra.
+"""
+function _itens_com_valores(template::AbstractString, avaliar)
+    itens = Any[]
+    for it in _build_items(template)
+        tag = it[1]
+        if tag === :term
+            _, sinal, codigo, fator = it
+            push!(itens, (:term, sinal, avaliar(codigo), fator))
+        elseif tag === :inline
+            _, codigo, sinal, mostrar, fator = it
+            push!(itens, (:inline, avaliar(codigo), sinal, mostrar, fator))
+        else
+            push!(itens, it)
+        end
+    end
+    return itens
+end
 
 # -----------------------------------------------------------------------------
 #  O macro
