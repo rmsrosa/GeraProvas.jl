@@ -28,6 +28,10 @@ end
         @test corpo("\$- <<a>> t\$") == "\$t\$"
         @test corpo("\$<<b>> x + <<a>> y\$") == "\$2 x - y\$"
         @test corpo("\$<<d>> x^2\$") == "\$x^2\$"
+        # produto explícito: o operando direito não se omite nem vira
+        # coeficiente do que vem depois
+        @test corpo("\$<<b>> \\times <<d>>^2\$") == "\$2 \\times 1^2\$"
+        @test corpo("\$<<b>> \\cdot <<d>> x\$") == "\$2 \\cdot 1 x\$"
         @test corpo("\$e^{-<<a>> t}\$") == "\$e^{t}\$"
         # coeficiente zero leva o fator embora
         @test corpo("\$1 + <<c>> x\$") == "\$1\$"

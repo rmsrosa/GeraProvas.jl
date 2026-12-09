@@ -41,6 +41,20 @@
 # O '$' entra porque abre e fecha modo matemático.
 const _RESET = Set{Char}(['=', '(', '[', ',', ':', ';', '\$'])
 
+# Operadores de multiplicacao escritos a mao. Depois de um deles a interpolacao
+# e o operando direito do produto, nao o coeficiente do que vem depois.
+const _MULT = (raw"\times", raw"\cdot", raw"\cdotp", raw"\ast", raw"\bullet",
+               "*", "\u00b7", "\u00d7")
+const _MULT_CHAR = Set{Char}(['*', '\u00b7', '\u00d7'])
+
+"""
+    _pos_produto(antes) -> Bool
+
+Diz se `antes` termina num operador de multiplicacao explicito.
+"""
+_pos_produto(antes::AbstractString) =
+    any(op -> endswith(rstrip(antes), op), _MULT)
+
 _brace_delta(s) = count(==('{'), s) - count(==('}'), s)
 
 # -----------------------------------------------------------------------------
@@ -236,6 +250,8 @@ function _extract_factor(s::AbstractString)
         c = s[i]
         if c in _FATOR_STOP
             break
+        elseif c in _MULT_CHAR
+            break                            # operador, nao fator: `2 * x`
         elseif isspace(c)
             i = nextind(s, i)
         elseif c == '{'
@@ -248,12 +264,17 @@ function _extract_factor(s::AbstractString)
         elseif c == '\\'
             j = i < n ? nextind(s, i) : nothing
             (j === nothing || !isletter(s[j])) && break   # \\ , \$ , \% ...
-            fim = i
-            i = j
-            while i <= n && isletter(s[i])
-                fim = i
-                i = nextind(s, i)
+            # Le o nome inteiro antes de decidir: `\times` e `\cdot` sao
+            # operadores e pertencem ao texto, nao ao fator. Engoli-los faria o
+            # `<<...>>` seguinte perder de vista o produto que o precede.
+            f = i; p = j
+            while p <= n && isletter(s[p])
+                f = p
+                p = p <= n ? nextind(s, p) : p
             end
+            String(s[i:f]) in _MULT && break
+            fim = f
+            i = p
         else
             fim = i
             i = nextind(s, i)
@@ -328,8 +349,12 @@ function _build_items(template::AbstractString)
             push!(items, (:fix, texto))
             # o fator que vem depois serve só para saber se o coeficiente 1 é
             # redundante: `e^{<<b>> t}` com b = 1 é `e^{t}`, mas `x^{<<b>>}`,
-            # que não tem fator nenhum, continua sendo `x^{1}`
-            fator, resto = _extract_factor(segs[k+1][2])
+            # que não tem fator nenhum, continua sendo `x^{1}`.
+            # Depois de um `\times` ou `\cdot` escrito à mão, porém, o valor é
+            # o operando direito do produto: o 1 não é redundante e omiti-lo
+            # deixaria o operador órfão (`3 \times <<1>>^2` daria `3 \times ^2`).
+            fator, resto = _pos_produto(texto) ? ("", segs[k+1][2]) :
+                                                 _extract_factor(segs[k+1][2])
             push!(items, (:inline, segs[k][2], sinal, mostrar, fator))
             antes = resto
         else

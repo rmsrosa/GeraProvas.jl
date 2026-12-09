@@ -392,6 +392,16 @@ t"e^{<<b>> t}"      # "e^{t}"
 t"x^{<<b>>}"        # "x^{1}"
 ```
 
+Também fica depois de um `\times`, `\cdot` ou `*` escrito à mão: ali a
+interpolação é o **operando direito do produto**, não o coeficiente do que vem
+em seguida, e omitir o `1` deixaria o operador sem operando:
+
+```julia
+b, tf = 1, 1
+t"2 \times <<b>>^2"            # "2 \times 1^2"   e não "2 \times ^2"
+t"(<<b>> \cdot <<tf>>^2)"      # "(1 \cdot 1^2)"
+```
+
 ### Delimitadores e fatores
 
 Delimitadores reiniciam a contagem de termos, então parênteses e `=` funcionam:
