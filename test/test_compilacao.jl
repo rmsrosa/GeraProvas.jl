@@ -89,15 +89,29 @@ else
         end
     end
 
-    @testset "respostas = true compila mesmo sem o modelo definir \\resposta" begin
+    @testset "a via do professor compila mesmo sem o modelo definir \\resposta" begin
         mktempdir() do d
             p = joinpath(d, "m.jlx")
             write(p, "%%VARIAVEIS%%\na = 7\n%%FIM%%\n\\questao Quanto é \$<<a>>\$?\n\\resposta{\$<<a>>\$}\n")
-            for respostas in (false, true)
-                r = gera_provas(p; num_extras = 1, respostas = respostas,
-                                saida = "s$(respostas).tex", compilar = true)
-                @test r.pdf !== nothing && isfile(r.pdf)
+
+            # :auto reconhece a resolução e compila as DUAS vias. Antes de o
+            # pacote definir \resposta tambem na via do professor, esta aqui
+            # quebrava com "Undefined control sequence".
+            r = gera_provas(p; num_extras = 1, compilar = true)
+            @test r.pdf !== nothing && isfile(r.pdf)
+            @test r.pdf_respostas !== nothing && isfile(r.pdf_respostas)
+
+            # e a resolução está mesmo impressa só numa delas
+            if _TEM_PDFTOTEXT
+                @test occursin("Resposta", _texto_pagina(r.pdf_respostas, 1))
+                @test !occursin("Resposta", _texto_pagina(r.pdf, 1))
             end
+
+            # respostas = false compila só a via do aluno
+            r2 = gera_provas(p; num_extras = 1, respostas = false,
+                             saida = "so.tex", compilar = true)
+            @test r2.pdf !== nothing && isfile(r2.pdf)
+            @test r2.pdf_respostas === nothing
         end
     end
 end

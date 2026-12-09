@@ -76,8 +76,8 @@ end
         # na via do professor o \resposta também está definido: antes disto o
         # documento quebrava com "Undefined control sequence"
         rp = gera_provas(p; num_extras = 1, respostas = true, compilar = false)
-        @test occursin("\\providecommand{\\resposta}", read(rp.saida, String))
-        @test !occursin("\\renewcommand{\\resposta}[1]{}", read(rp.saida, String))
+        @test occursin("\\providecommand{\\resposta}", read(rp.saida_respostas, String))
+        @test !occursin("\\renewcommand{\\resposta}[1]{}", read(rp.saida_respostas, String))
     end
 end
 

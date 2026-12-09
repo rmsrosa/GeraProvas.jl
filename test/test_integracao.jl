@@ -53,31 +53,64 @@ end
     end
 end
 
-@testset "respostas: via do aluno é o padrão" begin
+@testset "respostas: as duas vias quando o modelo tem resolução" begin
     mktempdir() do d
-        p = escreve_modelo(d)
-        sem = gera_provas(p)                      # padrão: sem as resoluções
-        com = gera_provas(p; respostas = true)
+        p = escreve_modelo(d)          # o MODELO_TESTE tem \resposta{...} preenchido
+        auto = gera_provas(p)          # padrão :auto
 
-        @test occursin("renewcommand{\\resposta}[1]{}", read(sem.saida, String))
-        @test !occursin("renewcommand{\\resposta}[1]{}", read(com.saida, String))
+        # as duas vias saem, em arquivos diferentes: uma não apaga a outra
+        @test basename(auto.saida) == "p_questoes.tex"
+        @test basename(auto.saida_respostas) == "p_respostas.tex"
+        @test isfile(auto.saida) && isfile(auto.saida_respostas)
 
-        # as duas vias vão para arquivos diferentes, uma não apaga a outra
-        @test basename(sem.saida) == "p_questoes.tex"
-        @test basename(com.saida) == "p_respostas.tex"
-        @test isfile(sem.saida) && isfile(com.saida)
+        # a via do aluno apaga as resoluções; a do professor as mantém
+        @test occursin("renewcommand{\\resposta}[1]{}", read(auto.saida, String))
+        @test !occursin("renewcommand{\\resposta}[1]{}", read(auto.saida_respostas, String))
 
-        # o gabarito é o mesmo nos dois casos
-        @test basename(sem.saida_gabarito) == basename(com.saida_gabarito)
-        @test read(sem.saida_gabarito, String) == read(com.saida_gabarito, String)
-
-        # o corpo é idêntico: muda só o preâmbulo
+        # o corpo é idêntico: muda só o preâmbulo, então as duas não divergem
         corpo(f) = split(read(f, String), "\\begin{document}")[2]
-        @test corpo(com.saida) == corpo(sem.saida)
+        @test corpo(auto.saida_respostas) == corpo(auto.saida)
 
-        # `saida` explícito continua mandando, com ou sem respostas
-        @test basename(gera_provas(p; saida = "x.tex").saida) == "x.tex"
-        @test basename(gera_provas(p; respostas = true, saida = "y.tex").saida) == "y.tex"
+        # respostas = false gera só a via do aluno
+        sem = gera_provas(p; respostas = false, saida = "so_q.tex")
+        @test sem.saida_respostas === nothing
+        @test sem.pdf_respostas === nothing
+        @test !isfile(joinpath(d, "so_q_respostas.tex"))
+
+        # respostas = true força a via do professor
+        @test gera_provas(p; respostas = true).saida_respostas !== nothing
+
+        # o gabarito não depende disso
+        @test read(auto.saida_gabarito, String) == read(sem.saida_gabarito, String)
+
+        # `saida` nomeia a via do aluno; `saida_respostas`, a do professor
+        r = gera_provas(p; saida = "x.tex", saida_respostas = "y.tex")
+        @test basename(r.saida) == "x.tex"
+        @test basename(r.saida_respostas) == "y.tex"
+
+        # valor inválido é erro, não silêncio
+        @test_throws GeraProvas.ErroModelo gera_provas(p; respostas = :talvez)
+    end
+end
+
+@testset "respostas: sem resolução preenchida, só a via do aluno" begin
+    mktempdir() do d
+        p = joinpath(d, "v.jlx")
+        write(p, """
+              %%CONFIG%%
+              num_extras = 1
+              compilar = false
+              %%FIM%%
+              \\questao Quanto é 2?
+              \\resposta{}
+              """)
+        # \resposta{} vazio não conta: não há via do professor que valha a pena
+        r = gera_provas(p)
+        @test r.saida_respostas === nothing
+        @test !isfile(joinpath(d, "v_respostas.tex"))
+
+        # mas o pedido explícito continua valendo
+        @test gera_provas(p; respostas = true).saida_respostas !== nothing
     end
 end
 
