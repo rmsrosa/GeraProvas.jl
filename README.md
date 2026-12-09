@@ -209,6 +209,37 @@ Qualquer keyword passada a `gera_provas` **tem prioridade** sobre o `%%CONFIG%%`
 
 ---
 
+### Alternativas na horizontal
+
+Com `colunas > 1` a múltipla escolha sai em grade, preenchida **por linha**:
+
+```julia
+mc = alternativas(a + b, a + b + 1, a * b, a - b, 2a, 2b; colunas = 3)
+```
+
+Com `a, b = 8, 3` e sem embaralhar, a grade sai assim:
+
+```
+(a) 11    (b) 12    (c) 24
+(d) 5     (e) 16    (f) 6
+```
+
+(`alternativas` embaralha por padrão, então a ordem muda de aluno para aluno —
+é `alternativas_fixas`, ou `embaralhar = false`, que fixa a disposição.)
+
+As colunas têm larguras iguais e somam a largura do texto, com um `1em` de
+respiro entre vizinhas; uma alternativa comprida quebra dentro da sua célula, e
+a última linha fica incompleta quando o número de alternativas não é múltiplo
+de `colunas`. A letra do gabarito continua acompanhando a posição na grade.
+
+Para alternativas longas, `preencher = :coluna` usa `multicols`, que preenche
+coluna a coluna e equilibra as alturas — aí a primeira linha sai `(a) (c) (e)`,
+e a leitura natural é descer cada coluna:
+
+```julia
+mc = alternativas_fixas(opcoes, certa; colunas = 2, preencher = :coluna)
+```
+
 ## A abertura da prova, sem escrever LaTeX
 
 Declare os dados no `%%PREAMBULO%%` e peça a abertura com `\maketitle`:
