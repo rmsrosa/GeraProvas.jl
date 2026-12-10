@@ -150,21 +150,6 @@ function _gera_provas(modelo::ModeloProva;
     isempty(lista) && throw(ErroModelo(
         "nenhum aluno para gerar. Informe `alunos` (arquivo ou vetor) e/ou `num_extras`."))
 
-    # A identificação da prova no gabarito é a mesma do cabeçalho das páginas:
-    # subtítulo curto, título curto e a data, tirados do \subtitle, do \title e
-    # do \date do modelo. Um `titulo` explícito (keyword ou %%CONFIG%%) é texto
-    # comum e entra escapado, no lugar dos dois primeiros; o que vem do modelo
-    # é LaTeX e entra como está, que é como o cabeçalho o imprime.
-    titulo_gab = if !isempty(strip(titulo))
-        escape_latex(String(titulo))
-    else
-        sub = _subtitulo_do_modelo(modelo.preambulo)
-        tit = _titulo_do_modelo(modelo.preambulo)
-        juntos = isempty(sub) ? tit : isempty(tit) ? sub : "$sub - $tit"
-        isempty(juntos) ? "Prova" : juntos
-    end
-    data_gab = _data_do_modelo(modelo.preambulo)
-
     isempty(strip(modelo.corpo)) && throw(ErroModelo(
         "o corpo do modelo $(modelo.caminho) está vazio — falta um %%FIM%% " *
         "fechando algum bloco?"))
@@ -211,6 +196,25 @@ function _gera_provas(modelo::ModeloProva;
     # Passada inicial: quantas questões o corpo tem. A tabela de pontuação
     # costuma ficar na CAPA, antes da primeira questão, então o número precisa
     # ser conhecido antes de montar o preâmbulo.
+    # A identificação da prova no gabarito é a mesma do cabeçalho das páginas:
+    # subtítulo curto, título curto e a data, tirados do \subtitle, do \title e
+    # do \date do modelo. Eles valem onde quer que apareçam antes do
+    # \maketitle, e não só num bloco %%PREAMBULO%%, entao procuramos tambem no
+    # corpo -- no corpo JA RENDERIZADO, para um \title com <<...>> dentro nao
+    # chegar cru ao gabarito. Um `titulo` explicito (keyword ou %%CONFIG%%) e
+    # texto comum e entra escapado, no lugar dos dois primeiros; o que vem do
+    # modelo e LaTeX e entra como esta, que e como o cabecalho o imprime.
+    fontes_ident = (modelo.preambulo, first(corpos))
+    titulo_gab = if !isempty(strip(titulo))
+        escape_latex(String(titulo))
+    else
+        sub = _subtitulo_do_modelo(fontes_ident...)
+        tit = _titulo_do_modelo(fontes_ident...)
+        juntos = isempty(sub) ? tit : isempty(tit) ? sub : "$sub - $tit"
+        isempty(juntos) ? "Prova" : juntos
+    end
+    data_gab = _data_do_modelo(fontes_ident...)
+
     contagens = unique(_conta_questoes.(corpos))
     n_questoes = isempty(contagens) ? 0 : maximum(contagens)
     length(contagens) > 1 && @warn(

@@ -261,6 +261,11 @@ Declare os dados no `%%PREAMBULO%%` e peça a abertura com `\maketitle`:
 \maketitle
 ```
 
+O `%%PREAMBULO%%` é o lugar natural, mas não é obrigatório: esses comandos
+valem onde quer que apareçam **antes do `\maketitle`**, inclusive soltos no
+corpo, e tanto o cabeçalho quanto o gabarito os leem dos dois lugares (com o
+preâmbulo tendo prioridade, se estiverem nos dois).
+
 Isso monta o título, o subtítulo com o autor, a data, a versão, as linhas de
 nome, matrícula e assinatura — preenchidas por aluno — e o recado do `\note`.
 
