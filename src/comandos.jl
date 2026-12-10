@@ -152,23 +152,39 @@ function _curto_do_modelo(preambulo::AbstractString, comando::AbstractString)
     return String(strip(preambulo[nextind(preambulo, aber):prevind(preambulo, fech)]))
 end
 
-_titulo_do_modelo(preambulo::AbstractString) = _curto_do_modelo(preambulo, "title")
+raw"""
+    _primeiro_curto(comando, fontes) -> String
+
+Procura `\comando` em cada fonte, na ordem, e devolve o primeiro texto achado.
+O `\title`, o `\subtitle` e o `\date` valem onde quer que apareçam antes do
+`\maketitle`, então nem sempre estão num bloco `%%PREAMBULO%%`: é comum
+escrevê-los no corpo, e o cabeçalho da prova os imprime do mesmo jeito.
+"""
+function _primeiro_curto(comando::AbstractString, fontes)
+    for f in fontes
+        v = _curto_do_modelo(f, comando)
+        isempty(v) || return v
+    end
+    return ""
+end
+
+_titulo_do_modelo(fontes::AbstractString...) = _primeiro_curto("title", fontes)
 
 raw"""
-    _subtitulo_do_modelo(preambulo) -> String
+    _subtitulo_do_modelo(fontes...) -> String
 
 O mesmo para o `\subtitle`: o texto curto, ou o longo se não houver curto.
 """
-_subtitulo_do_modelo(preambulo::AbstractString) = _curto_do_modelo(preambulo, "subtitle")
+_subtitulo_do_modelo(fontes::AbstractString...) = _primeiro_curto("subtitle", fontes)
 
 raw"""
-    _data_do_modelo(preambulo) -> String
+    _data_do_modelo(fontes...) -> String
 
 A data do `\date{...}` do modelo, ou `\today` se ele não trouxer nenhuma --
 que é o padrão do próprio `article`, e o que o cabeçalho da prova imprime.
 """
-function _data_do_modelo(preambulo::AbstractString)
-    d = _curto_do_modelo(preambulo, "date")
+function _data_do_modelo(fontes::AbstractString...)
+    d = _primeiro_curto("date", fontes)
     return isempty(d) ? raw"\today" : d
 end
 

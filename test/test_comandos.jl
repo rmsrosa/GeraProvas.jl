@@ -315,5 +315,17 @@ end
         # o que vem do modelo é LaTeX e entra como está, como no cabeçalho
         @test cabeca("%%PREAMBULO%%\n\\title[\\textbf{P2}]{L}\n%%FIM%%\ncorpo\n")[1] ==
               "\\textbf{P2}"
+
+        # Estes comandos valem onde quer que apareçam antes do \maketitle, e
+        # não só num bloco %%PREAMBULO%%: escrevê-los no corpo é comum, e o
+        # cabeçalho da prova os lê de lá do mesmo jeito.
+        @test cabeca("\\title[T]{Longo}\n\\subtitle[S]{Sub}\n\\date{3/mar/2028}\n\n" *
+                     "\\maketitle\ncorpo\n") == ("S - T", "3/mar/2028")
+        # com os dois, o preâmbulo manda
+        @test cabeca("%%PREAMBULO%%\n\\title[Pre]{L}\n%%FIM%%\n" *
+                     "\\title[Corpo]{L}\ncorpo\n")[1] == "Pre"
+        # e o que vem do corpo chega renderizado: <<...>> não vaza para o gabarito
+        @test cabeca("%%VARIAVEIS%%\nn = 7\n%%FIM%%\n" *
+                     "\\title[Prova <<n>>]{L}\ncorpo\n")[1] == "Prova 7"
     end
 end
