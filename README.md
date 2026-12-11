@@ -15,8 +15,10 @@ gera_provas("ED_20262_prova2.jlx")
 
 ```
 ✓ 65 prova(s) (55 com nome, 10 em branco) em: ED_20262_prova2_questoes.tex
+✓ Via com as resoluções em: ED_20262_prova2_respostas.tex
 ✓ Gabarito em: ED_20262_prova2_gabarito.tex
 ✓ PDF gerado: ED_20262_prova2_questoes.pdf
+✓ PDF com as resoluções gerado: ED_20262_prova2_respostas.pdf
 ✓ PDF do gabarito gerado: ED_20262_prova2_gabarito.pdf
 ```
 
@@ -572,6 +574,11 @@ cd("exemplos")
 using GeraProvas
 gera_provas("prova_exemplo.jlx")
 ```
+
+## Histórico de mudanças
+
+Em [`CHANGELOG.md`](CHANGELOG.md), versão a versão, com as mudanças
+incompatíveis marcadas.
 
 ## Licença
 
